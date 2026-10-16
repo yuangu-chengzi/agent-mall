@@ -170,9 +170,9 @@ Spring `@Scheduled` 调度，运行在 `AdminApplication` 进程内：
 | 10 | 复盘与测试 | 全部 | 设计模式总结（责任链/策略/模板）、测试规范、写文档 | ✅ 已完成 (2026-09-25；findings 已转为 Part A 修复) |
 | 11 | Agent 模块 | `waynboot-agent/` | LangChain + LangGraph 客服 Agent：图编排、工具层、Redis 记忆、SSE、写操作人工确认 | 🔄 开发完成 (2026-09-25)，**精读中**：① 图与状态 ✅ ② 工具层 ✅ ③ 会话记忆 ✅ ④ 人工确认 ✅ ⑤ 幂等与限流 ✅ ⑥ 测试方法论 ⬅ 进行中 |
 | 12 | 完整前端 | `waynboot-agent/app/static/` | 商城 H5 全流程页面（登录/首页/分类/搜索/详情/购物车/下单/订单/个人中心 + 评价/秒杀/资料编辑 + 客服入口），原生单页无构建 | ✅ 已完成 (2026-10-03)：18 个页面模块 + BFF 代理；**真实闭环已跑通**（加购→下单落库→测试支付→退款→AI 查单）；验证：契约冒烟 30/30、jsdom 全过、Java 233 项 + Python 178 项 |
-| 13 | **电商问数 Agent** | `waynboot-ask/` | 自然语言问数：元数据知识库（Qdrant 向量 + ES 全文）、多路召回、NL2SQL、SQL 守卫、LangGraph 多阶段流程 | 🔄 **Phase 1 脚手架完成 (2026-10-09)**：3 个验收问题全对；**Phase 2（召回/SQL 校验/上下文合并）留给学习者自己按教程章节走**，见 `waynboot-ask/docs/CHAPTER_MAP.md` |
+| 13 | **电商问数 Agent** | `waynboot-ask/` | 自然语言问数：元数据知识库（Qdrant 向量 + ES 全文）、多路召回 + **join 图补桥**、NL2SQL、**sqlglot AST 守卫**、LangGraph 多阶段流程、**SSE 流式** | ✅ **完成 (2026-10-16)**：答案验收 3/3、召回 29/29、93 项单测；**两件事实测无收益所以没做**（jieba 关键词、字段级召回），实验记录见 `waynboot-ask/docs/DECISIONS.md` D15；学习对照表见 `CHAPTER_MAP.md` |
 
-辅助资料：根目录 `ONBOARDING.md`（作者写的新手指南，15 章）、`docs/`、`db-init/`（SQL）。
+辅助资料：根目录 `ONBOARDING.md`（作者写的新手指南，15 章）、根目录 `技术交流材料.md`（**两个 Agent 模块的对外说明**：tool-call 样例 / 失败案例 / 评估标准 / 个人贡献）、`docs/`、`db-init/`（SQL）。
 注意：README.md 中 Spring Boot "3.1.4" 已过时，实际为 3.5.14 + JDK 17（见 pom.xml）。
 
 ## 阶段 11 产出：`waynboot-agent/`（学习者新增的 Agent 模块）

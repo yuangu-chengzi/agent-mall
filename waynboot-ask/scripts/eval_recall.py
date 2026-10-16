@@ -39,7 +39,7 @@ from scripts.recall_eval_set import CASES  # noqa: E402
 RANK_DEPTH = 32
 
 
-def evaluate(container, show_all: bool) -> dict:
+def evaluate(container, show_all: bool, use_bridge: bool = True) -> dict:
     """跑一遍评测，返回结构化结果（既能打印也能存盘对比）。"""
     from app.retrieval import context as context_mod  # noqa: F401  仅为确保模块已加载
 
@@ -56,7 +56,7 @@ def evaluate(container, show_all: bool) -> dict:
             embedding=container.embedding,
             vectors=container.vectors,
             fulltext=container.fulltext,
-            join_graph=container.join_graph,
+            join_graph=container.join_graph if use_bridge else None,
         )
         recalled = set(recalled_result.table_names())
 
@@ -155,7 +155,18 @@ def main() -> int:
     parser.add_argument("--save", type=Path, help="把本次结果存成 JSON（作为下次的基线）")
     parser.add_argument("--diff", type=Path, help="与已保存的基线对比")
     parser.add_argument("--all", action="store_true", help="连通过的也打印召回明细")
+    parser.add_argument(
+        "--no-bridge",
+        action="store_true",
+        help="关掉 join 图补桥（用来复现补桥之前的状态：26/29）",
+    )
     args = parser.parse_args()
+
+    if args.no_bridge:
+        # 这是给"现场复现"用的开关：关掉补桥应该回到 26/29。
+        # 能一键复现"改之前是什么样"，比在文档里写一段"当时是 26/29"有说服力得多——
+        # 前者可以当场验，后者只能信。
+        print("⚠️ --no-bridge：已关掉 join 图补桥，用来复现补桥之前的状态\n")
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)-7s %(name)s | %(message)s")
     container = get_container()
@@ -163,7 +174,7 @@ def main() -> int:
     print("=" * 74)
     print(f"召回评测（{len(CASES)} 个问题，表级召回 top_k=5）")
     print("=" * 74)
-    data = evaluate(container, show_all=args.all)
+    data = evaluate(container, show_all=args.all, use_bridge=not args.no_bridge)
     code = render(data, show_all=args.all)
 
     if args.save:

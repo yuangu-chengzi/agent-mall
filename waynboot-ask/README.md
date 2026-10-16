@@ -206,7 +206,7 @@ waynboot-ask/
 
 | 项 | 说明 |
 |---|---|
-| **SQL 守卫换成 AST**（sqlglot） | 原先是正则，会把字符串字面量里的 `--` 当成注释把 SQL 截断。换 AST 后判断依据从"字面"变成"结构"。**顺带新引入的风险也堵了**：MySQL 的 `/*! ... */` 可执行注释在 AST 里看不见，已按字面量显式拒绝。详见 [DECISIONS D28](docs/DECISIONS.md) |
+| **SQL 守卫换成 AST**（sqlglot） | 原先是正则，会把字符串字面量里的 `--` 当成注释把 SQL 截断。换 AST 后判断依据从"字面"变成"结构"。**顺带新引入的风险也堵了**：MySQL 的 `/*! ... */` 可执行注释在 AST 里看不见，已按字面量显式拒绝。详见 [DECISIONS D16](docs/DECISIONS.md) |
 | **SSE 流式** | 原先要盯着空白等 5~10 秒。现在先推节点进度（召回→生成 SQL→校验→执行），再逐字推结论。`POST /api/ask/stream` |
 | **前端页面** | 原先是个"能跑就行"的自测页（HTML/CSS/JS 挤在 Python 字符串里）。现在拆成 `static/ask.html` + `ask.css` + `js/ask.js`，**版心 560px 与商城页/客服页完全一致** |
 | **访问令牌闸门** | `ASK_ACCESS_TOKEN` 非空时 `/api/ask` 与 `/api/metrics` 要求 `X-Ask-Token`。探针不设闸门 |
@@ -218,7 +218,7 @@ waynboot-ask/
 
 ## 两件事**没做**，以及为什么
 
-教程里有、看起来"应该做"，但**实测没有可衡量的收益**。完整实验记录见 [DECISIONS D27](docs/DECISIONS.md)。
+教程里有、看起来"应该做"，但**实测没有可衡量的收益**。完整实验记录见 [DECISIONS D15](docs/DECISIONS.md)。
 
 | 没做 | 实测结论 |
 |---|---|
