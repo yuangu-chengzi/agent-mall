@@ -170,6 +170,7 @@ Spring `@Scheduled` 调度，运行在 `AdminApplication` 进程内：
 | 10 | 复盘与测试 | 全部 | 设计模式总结（责任链/策略/模板）、测试规范、写文档 | ✅ 已完成 (2026-09-25；findings 已转为 Part A 修复) |
 | 11 | Agent 模块 | `waynboot-agent/` | LangChain + LangGraph 客服 Agent：图编排、工具层、Redis 记忆、SSE、写操作人工确认 | 🔄 开发完成 (2026-09-25)，**精读中**：① 图与状态 ✅ ② 工具层 ✅ ③ 会话记忆 ✅ ④ 人工确认 ✅ ⑤ 幂等与限流 ✅ ⑥ 测试方法论 ⬅ 进行中 |
 | 12 | 完整前端 | `waynboot-agent/app/static/` | 商城 H5 全流程页面（登录/首页/分类/搜索/详情/购物车/下单/订单/个人中心 + 评价/秒杀/资料编辑 + 客服入口），原生单页无构建 | ✅ 已完成 (2026-10-03)：18 个页面模块 + BFF 代理；**真实闭环已跑通**（加购→下单落库→测试支付→退款→AI 查单）；验证：契约冒烟 30/30、jsdom 全过、Java 233 项 + Python 178 项 |
+| 13 | **电商问数 Agent** | `waynboot-ask/` | 自然语言问数：元数据知识库（Qdrant 向量 + ES 全文）、多路召回、NL2SQL、SQL 守卫、LangGraph 多阶段流程 | 🔄 **Phase 1 脚手架完成 (2026-10-09)**：3 个验收问题全对；**Phase 2（召回/SQL 校验/上下文合并）留给学习者自己按教程章节走**，见 `waynboot-ask/docs/CHAPTER_MAP.md` |
 
 辅助资料：根目录 `ONBOARDING.md`（作者写的新手指南，15 章）、`docs/`、`db-init/`（SQL）。
 注意：README.md 中 Spring Boot "3.1.4" 已过时，实际为 3.5.14 + JDK 17（见 pom.xml）。
@@ -200,6 +201,38 @@ MySQL 已建库导入（`wayn_shop`，41 表 / 234 商品），Redis 用社区 W
 **启动 mall 必须带 `UPLOAD_DIR=D:/waynshop/webp`**（默认值指向不存在的 E 盘，不带则商品图片全部 500）。
 **已完成的生产化加固（2026-09-29）**：A17/A18 越权修复、长对话窗口、用量观测（`/api/usage`）、可选访问闸门、Dockerfile；详见 `docs/DECISIONS.md` D14–D16 与 PLAN 的 P7。
 ⚠️ `application-dev.yml` 里目前是本机真实 MySQL 口令，**提交前要改回占位值**。
+
+## 阶段 13 产出：`waynboot-ask/`（电商问数 Agent）
+
+**独立服务**，跟客服 Agent 平级、不共用 venv（依赖形状不同，见 `docs/DECISIONS.md` D1）。
+
+| 项 | 内容 |
+|---|---|
+| 技术栈 | Python 3.13 + FastAPI + LangGraph + Qdrant + Elasticsearch 7.17 + MySQL，**Embedding 用硅基流动 API**（`BAAI/bge-m3`） |
+| 与 mall 的关系 | 读同一个 `wayn_shop`（**只读**）、复用同一个 Redis/ES；不调 mall 的 HTTP 接口 |
+| 运行 | 双击根目录 `start-all.bat`（会起 Qdrant 6333 与问数服务 8400）；单独起：`cd waynboot-ask` → `.venv/Scripts/python.exe -m uvicorn app.main:app --port 8400` |
+| 页面 | `http://localhost:8400` 有自测页，**能把召回结果和生成的 SQL 都摊开看** |
+| 前置中间件 | 新增 **Qdrant**（`D:\qdrant\bin\qdrant.exe`，Windows 单文件版，**不需要 Docker**） |
+| 知识库 | `scripts/build_knowledge_base.py`（约 3 秒）→ Qdrant 27 个向量（16 表 + 11 指标）、ES 443 篇文档（字段取值 + 状态码字典） |
+| 演示数据 | `scripts/seed_demo_orders.py`（400 笔订单 / 60 会员 / 跨 6 个月），`--clean` 可一键撤销 |
+| 测试 | `.venv/Scripts/python.exe -m pytest -q`（52 项，**不联网、不连库**） |
+| 验收 | `scripts/verify_answers.py`：3 个问题全部通过，标准答案是**独立手写 SQL** |
+| 文档 | `docs/CHAPTER_MAP.md`（**学习入口**）、`docs/METRICS.md`（指标口径，脚本生成）、`docs/METADATA.md`、`docs/DECISIONS.md`（D1–D13） |
+
+**必读的三个设计点**：① 口径写死在 `kb/metrics.py`，不让 LLM 发明算法
+② SQL 守卫是"正面清单 + 只读 + 兜底 LIMIT"，模型不碰写操作
+③ 重试必须把**失败原因**写回提示词，否则模型会把同一个错再犯一遍
+
+**学习分工**：Phase 1（脚手架）已做完，Phase 2 的 **字段级召回 / 关键词抽取 / SQL 的 AST 校验 /
+独立 correct_sql 节点 / SSE 流式** 是留给学习者的作业，逐条对应教程章节，见 `CHAPTER_MAP.md`。
+
+### 已知未完成项（waynboot-ask）
+
+① 向量召回是**表级**不是字段级（教程是字段级，精度更高）
+② SQL 守卫是**正则**实现，不是 AST ③ 没有关键词抽取（教程用 jieba）
+④ 没有 SSE 流式 ⑤ 没有前端工程（只有自测页）⑥ **没有权限控制**——接生产前必须加
+
+⚠️ Qdrant 会在**工作目录**下建 `storage\`，所以 `start-all.bat` 里必须先 `cd /d "%QDRANT_HOME%"` 再启动。
 
 ### Java 侧追加修复（A15/A16，2026-09-25）
 
