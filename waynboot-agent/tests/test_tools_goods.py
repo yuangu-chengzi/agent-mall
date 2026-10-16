@@ -138,3 +138,72 @@ async def test_search_goods_without_keyword_asks_instead_of_guessing(make_client
 
     assert "请先问他想找什么商品" in result
     assert mall_requests == []  # 没关键词就不该去扫目录
+
+
+# --------------------------------------------------------------------------------------
+# 商品卡片：走 ToolMessage.artifact，图片链接**不经过模型**
+# --------------------------------------------------------------------------------------
+async def test_search_goods_attaches_cards_artifact(make_client) -> None:
+    """带 tool_call_id 调用时（ToolNode 就是这么调的），应产出带 artifact 的 ToolMessage。
+
+    为什么要特意"带 tool_call_id"调：不带时 LangChain 只返回内容字符串（现有那些
+    `assert "id=1024" in result` 的用例正是这样调的），**拿不到 artifact**。
+    两种情况都是对的，但测的东西不一样——这条专门测卡片。
+    """
+    from langchain_core.messages import ToolMessage
+
+    goods = [
+        goods_entity(1024, "小米手机 12", "2999.00"),
+        goods_entity(1025, "红米手机 Note", "1299.00"),
+    ]
+    async with make_client(_category_handler(goods=goods)) as client:
+        search = tool_by_name(build_goods_tools(client), "search_goods")
+        message = await search.ainvoke(
+            {"name": "search_goods", "args": {"keyword": "手机"}, "id": "call-1", "type": "tool_call"},
+            config=token_config(),
+        )
+
+    assert isinstance(message, ToolMessage), "带 tool_call_id 调用应返回 ToolMessage"
+    cards = message.artifact["cards"]
+    assert [card["id"] for card in cards] == [1024, 1025]
+    # 图片链接是卡片的关键——它必须原样带过来，不能指望模型抄
+    assert cards[0]["picUrl"] == "https://img.example/1181000.png"
+    assert cards[0]["price"] == "2999.00"
+    # 给模型的那份文本不受影响
+    assert "id=1024" in message.content
+
+
+async def test_search_goods_cards_empty_when_no_match(make_client) -> None:
+    """没匹配到时 artifact 也要给一个空列表——前端按"有没有 cards"决定渲不渲染。"""
+    from langchain_core.messages import ToolMessage
+
+    goods = [goods_entity(1026, "纯棉 T 恤", "59.00")]
+    async with make_client(_category_handler(goods=goods)) as client:
+        search = tool_by_name(build_goods_tools(client), "search_goods")
+        message = await search.ainvoke(
+            {"name": "search_goods", "args": {"keyword": "手机"}, "id": "call-2", "type": "tool_call"},
+            config=token_config(),
+        )
+
+    assert isinstance(message, ToolMessage)
+    assert message.artifact == {"cards": []}
+    assert "没有找到" in message.content
+
+
+async def test_search_goods_cards_do_not_leak_heavy_fields(make_client) -> None:
+    """卡片只带前端要用的字段——整条 Goods 实体里的 detail 是富文本，可能几十 KB。"""
+    from langchain_core.messages import ToolMessage
+
+    goods = [goods_entity(1024, "小米手机 12", "2999.00", detail="<p>" + "很长" * 500 + "</p>")]
+    async with make_client(_category_handler(goods=goods)) as client:
+        search = tool_by_name(build_goods_tools(client), "search_goods")
+        message = await search.ainvoke(
+            {"name": "search_goods", "args": {"keyword": "手机"}, "id": "call-3", "type": "tool_call"},
+            config=token_config(),
+        )
+
+    card = message.artifact["cards"][0]
+    # 断言的是**精确字段集**（不是"包含"）：这样以后谁不小心往卡片里塞一个
+    # 几十 KB 的字段，这条会立刻红。加新字段时必须是有意识地把这里一起改。
+    assert set(card) == {"kind", "id", "name", "price", "picUrl", "brief"}
+    assert "detail" not in card

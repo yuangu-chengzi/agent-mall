@@ -65,26 +65,55 @@ async def find_own_order(
 def build_order_tools(client: MallClient) -> list:
     """构造订单工具。闭包持有 client，便于测试注入打桩后的客户端。"""
 
-    @tool
-    async def my_orders(config: RunnableConfig, showType: int = 0) -> str:
+    def _order_cards(orders: list[dict]) -> list[dict]:
+        """把订单裁成前端渲染卡片要的字段（`kind="order"` 用来和商品卡片区分）。
+
+        只留展示用的：整条订单里还有 ``handleOption``、``orderStatus`` 数字码等，
+        前端这个卡片暂时用不上，先不塞——响应越瘦越好传。
+        """
+        return [
+            {
+                "kind": "order",
+                "id": order.get("id"),
+                "orderSn": order.get("orderSn"),
+                "statusText": nz(order.get("orderStatusText")),
+                "actualPrice": money(order.get("actualPrice")),
+                "goods": [
+                    {
+                        "name": g.get("goodsName"),
+                        "picUrl": g.get("picUrl") or "",
+                        "number": g.get("number"),
+                        "price": money(g.get("price")),
+                        "specs": [s for s in (g.get("specifications") or []) if s],
+                    }
+                    for g in (order.get("goodsList") or [])[:3]
+                ],
+            }
+            for order in orders[:10]
+        ]
+
+    @tool(response_format="content_and_artifact")
+    async def my_orders(config: RunnableConfig, showType: int = 0) -> tuple[str, dict]:
         """查询当前登录用户的订单列表。
 
         Args:
             showType: 订单类型筛选：0 全部、1 待付款、2 待发货、3 待收货、4 待评价。默认 0。
         """
+        # ⚠️ 用 ``response_format="content_and_artifact"`` 之后，**每条 return 都要是
+        # ``(文本, artifact)`` 二元组**，报错分支也一样（同 search_goods，见那边的注释）。
         token = token_of(config)
         if not token:
-            return NO_TOKEN_MESSAGE
+            return NO_TOKEN_MESSAGE, {"cards": []}
         try:
             data = await client.get("/order/list", token=token, params={"showType": showType, "pageSize": 10})
         except MallError as exc:
-            return describe_error(exc)
+            return describe_error(exc), {"cards": []}
 
         # 注意双层 data：外层信封的 data 里再有一个 data 数组（见 API_CONTRACT §3.3）
         orders = (data or {}).get("data") or []
         label = _SHOW_TYPE_TEXT.get(showType, "全部")
         if not orders:
-            return f"当前账号没有{label}订单。"
+            return f"当前账号没有{label}订单。", {"cards": []}
 
         lines = [f"{label}订单共 {len(orders)} 笔（最多显示 10 笔）："]
         for order in orders:
@@ -99,7 +128,9 @@ def build_order_tools(client: MallClient) -> list:
                 f"｜{goods or '（无商品行）'}"
             )
         lines.append("（提示：要问详细进度或物流，用上面的订单号再调 order_detail 或 logistics。）")
-        return "\n".join(lines)
+        # 文本保持原样给模型（它靠这段回答"有几笔/什么状态"），卡片另走 artifact 给前端。
+        # 列表做成卡片在对话里展示，尺寸跟着气泡走——比弹一个横跨整屏的抽屉收敛得多。
+        return "\n".join(lines), {"cards": _order_cards(orders)}
 
     @tool
     async def order_detail(orderSn: str, config: RunnableConfig) -> str:

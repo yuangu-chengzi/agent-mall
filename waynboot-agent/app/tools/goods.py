@@ -58,21 +58,45 @@ async def _scan_on_sale_goods(client: MallClient) -> list[dict]:
 def build_goods_tools(client: MallClient) -> list:
     """构造商品工具。闭包持有 client，便于测试注入打桩的客户端。"""
 
-    @tool
-    async def search_goods(keyword: str, config: RunnableConfig) -> str:
+    def _cards_of(items: list[dict]) -> list[dict]:
+        """把商品 dict 裁成前端渲染卡片需要的字段。
+
+        **只留前端要用的**：整条 ``Goods`` entity 里有 ``detail``（富文本 HTML，可能几十 KB），
+        原样塞进响应会让每条消息都带上几百 KB 的死重量。这里只挑 5 个字段。
+        """
+        return [
+            {
+                # kind 是给前端的**判别字段**：卡片现在有两种（商品/订单），
+                # 前端按它决定用哪套模板渲染。以后再加新种类也不用改通道。
+                "kind": "goods",
+                "id": item.get("id"),
+                "name": item.get("name"),
+                # 价格在服务端就格式化好：前端只展示，不需要再算，也避免浮点显示成 199.00000001
+                "price": money(item.get("retailPrice")),
+                "picUrl": item.get("picUrl") or "",
+                "brief": clip(item.get("brief"), 30) if item.get("brief") else "",
+            }
+            for item in items[:_SEARCH_TOP_N]
+        ]
+
+    @tool(response_format="content_and_artifact")
+    async def search_goods(keyword: str, config: RunnableConfig) -> tuple[str, dict]:
         """按关键词查找商品（回答「有没有卖 X」「帮我找 XX」这类问题）。
 
         Args:
             keyword: 商品关键词，尽量短，如「床垫」「连衣裙」。
         """
+        # ⚠️ 用 ``response_format="content_and_artifact"`` 之后，**每一条 return 都必须返回
+        # ``(文本, artifact)`` 二元组**——包括所有提前返回的报错分支。漏一条就会在
+        # 工具被调用时抛 ValueError，而错误信息只说"期望二元组"，不太容易定位到是哪条分支。
         keyword = (keyword or "").strip()
         if not keyword:
-            return "（系统提示：用户没给关键词，请先问他想找什么商品。）"
+            return "（系统提示：用户没给关键词，请先问他想找什么商品。）", {"cards": []}
 
         try:
             items = await _scan_on_sale_goods(client)
         except MallError as exc:
-            return describe_error(exc)
+            return describe_error(exc), {"cards": []}
 
         matched = [item for item in items if keyword.lower() in str(item.get("name", "")).lower()]
         if not matched:
@@ -80,7 +104,7 @@ def build_goods_tools(client: MallClient) -> list:
                 f"在 {len(items)} 个在售商品里没有找到名称含「{keyword}」的。"
                 "（说明：这是按分类扫描 + 本地名称匹配，不是全文搜索。可以换个更短/更常见的词再试，"
                 "或者建议用户直接在商城搜索框里搜。）"
-            )
+            ), {"cards": []}
 
         lines = [f"在售商品里名称含「{keyword}」的共 {len(matched)} 个，最多列出 {_SEARCH_TOP_N} 个："]
         for item in matched[:_SEARCH_TOP_N]:
@@ -93,7 +117,9 @@ def build_goods_tools(client: MallClient) -> list:
             "（提示：这个列表没有库存字段，问「还有没有货」要再用 goods_detail 查商品详情；"
             "最终以下单页为准。）"
         )
-        return "\n".join(lines)
+        # 文本**一个字没改**——模型看到的东西和以前完全一样，改的只是"顺带捎给前端的东西"。
+        # 图片链接不经过模型：模型抄长 URL 容易抄错，而且让 LLM 当传输层本来就不对。
+        return "\n".join(lines), {"cards": _cards_of(matched)}
 
     @tool
     async def goods_detail(goodsId: int, config: RunnableConfig) -> str:

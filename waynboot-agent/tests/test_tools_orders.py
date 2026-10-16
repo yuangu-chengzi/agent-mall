@@ -197,3 +197,54 @@ async def test_logistics_refuses_order_not_owned(make_client, mall_requests) -> 
 
     assert "没有找到" in result
     assert all("/order/detail" not in str(request.url.path) for request in mall_requests)
+
+
+# --------------------------------------------------------------------------------------
+# 订单卡片：走 ToolMessage.artifact，前端在对话里渲染成列表
+# --------------------------------------------------------------------------------------
+async def test_my_orders_attaches_cards_artifact(make_client) -> None:
+    """带 tool_call_id 调用时，应产出带 artifact 的 ToolMessage（ToolNode 就是这么调的）。
+
+    订单列表之所以做成卡片在**对话里**下发，而不是弹抽屉：
+    抽屉横跨整屏不好控制，卡片跟着气泡走，宽度自然收敛（用户反馈）。
+    """
+    from langchain_core.messages import ToolMessage
+
+    handler = _routes(orders=[order_list_item(order_sn=_TARGET_SN, status_text="已付款")])
+    async with make_client(handler) as client:
+        my_orders = tool_by_name(build_order_tools(client), "my_orders")
+        message = await my_orders.ainvoke(
+            {"name": "my_orders", "args": {"showType": 0}, "id": "call-1", "type": "tool_call"},
+            config=token_config(),
+        )
+
+    assert isinstance(message, ToolMessage)
+    cards = message.artifact["cards"]
+    assert len(cards) == 1
+    card = cards[0]
+    # kind 是前端的分派字段——没有它前端不知道用商品模板还是订单模板
+    assert card["kind"] == "order"
+    assert card["orderSn"] == _TARGET_SN
+    assert card["statusText"] == "已付款"
+    assert card["actualPrice"] == "59.70"
+    # 卡片要带商品行和图片，否则前端渲染不出"和待付款订单列表差不多"的样子
+    assert card["goods"][0]["name"] == "小米手机 12"
+    assert card["goods"][0]["picUrl"]
+    assert card["goods"][0]["number"] == 2
+    # 给模型的那份文本不受影响
+    assert f"订单号 {_TARGET_SN}" in message.content
+
+
+async def test_my_orders_cards_empty_when_not_logged_in(make_client) -> None:
+    """未登录时也要给空 cards——前端按"有没有 cards"决定渲不渲染。"""
+    from langchain_core.messages import ToolMessage
+
+    async with make_client(_routes(orders=[])) as client:
+        my_orders = tool_by_name(build_order_tools(client), "my_orders")
+        message = await my_orders.ainvoke(
+            {"name": "my_orders", "args": {}, "id": "call-2", "type": "tool_call"},
+            config=token_config(token=""),
+        )
+
+    assert isinstance(message, ToolMessage)
+    assert message.artifact == {"cards": []}

@@ -221,3 +221,80 @@ def test_window_disabled_when_limit_is_zero() -> None:
 
     assert len(kept) == 10
     assert omitted == 0
+
+
+# --------------------------------------------------------------------------------------
+# 结构化卡片：走 ToolMessage.artifact，穿过 ToolNode 抵达 TurnResult
+# --------------------------------------------------------------------------------------
+@tool(response_format="content_and_artifact")
+async def _fake_search(keyword: str) -> tuple[str, dict]:
+    """假的商品搜索，用来验证 artifact 能穿过 ToolNode。"""
+    return (
+        f"找到 1 个含「{keyword}」的商品",
+        {"cards": [{"id": 42, "name": "测试商品", "price": "9.90",
+                    "picUrl": "/upload/test.webp", "brief": "简介"}]},
+    )
+
+
+@tool
+async def _plain_tool(keyword: str) -> str:
+    """没有 artifact 的普通工具（对照组）。"""
+    return f"普通结果：{keyword}"
+
+
+async def test_artifact_cards_reach_turn_result() -> None:
+    """工具用 artifact 捎回的卡片，应当原样出现在 TurnResult.cards 里。
+
+    这条打穿的是**真实路径**：工具 → LangChain 包成 ToolMessage(content, artifact)
+    → LangGraph 的 ToolNode → 最终 state → result_from_state。
+    不是"我 mock 出来的一条假链路"。
+    """
+    llm = ScriptedLLM([
+        tool_call("_fake_search", {"keyword": "被子"}, "c1"),
+        AIMessage(content="给你找到了 1 个"),
+    ])
+    graph = build_graph(llm=llm, tools=[_fake_search])
+
+    result = await run_turn(graph, session_id="s-cards", message="找被子", recursion_limit=8)
+
+    assert len(result.cards) == 1
+    assert result.cards[0]["picUrl"] == "/upload/test.webp"
+    assert result.cards[0]["id"] == 42
+
+
+async def test_plain_tool_yields_no_cards() -> None:
+    """没带 artifact 的工具不该凭空产生卡片（否则前端会渲染出空壳）。"""
+    llm = ScriptedLLM([
+        tool_call("_plain_tool", {"keyword": "x"}, "c1"),
+        AIMessage(content="好了"),
+    ])
+    graph = build_graph(llm=llm, tools=[_plain_tool])
+
+    result = await run_turn(graph, session_id="s-nocards", message="问一句", recursion_limit=8)
+
+    assert result.cards == []
+
+
+async def test_cards_do_not_stick_to_the_next_turn() -> None:
+    """回归：上一轮找到的商品，不该在下一轮又被渲染一遍。
+
+    和转人工那个 bug 是同一类——判断"这一轮发生了什么"却扫了整段历史。
+    cards 和 escalate 现在共用 ``current_turn_messages()`` 切本轮，这条把它钉住。
+    """
+    client = aioredis.FakeRedis(decode_responses=False)
+    saver = RedisCheckpointSaver(client, prefix="test:cards:", ttl_seconds=600)
+    try:
+        llm = ScriptedLLM([
+            tool_call("_fake_search", {"keyword": "被子"}, "c1"),
+            AIMessage(content="找到了"),
+            AIMessage(content="不客气～"),          # 第二轮：直接回答，没调工具
+        ])
+        graph = build_graph(llm=llm, tools=[_fake_search], checkpointer=saver)
+
+        first = await run_turn(graph, session_id="s-stick", message="找被子", recursion_limit=8)
+        second = await run_turn(graph, session_id="s-stick", message="谢谢", recursion_limit=8)
+
+        assert len(first.cards) == 1
+        assert second.cards == [], "上一轮的卡片不该粘到这一轮"
+    finally:
+        await saver.aclose()

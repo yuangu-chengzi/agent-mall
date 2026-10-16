@@ -199,7 +199,7 @@ async def test_escalate_returns_handoff_instruction(make_client, idempotency) ->
 
 
 def test_detect_escalation_from_messages() -> None:
-    """转人工的判定：历史里出现了 escalate 工具的调用结果。"""
+    """转人工的判定：**本轮**出现了 escalate 工具的调用结果。"""
     plain = [HumanMessage(content="你好"), AIMessage(content="在的")]
     escalated = [
         HumanMessage(content="转人工"),
@@ -209,3 +209,39 @@ def test_detect_escalation_from_messages() -> None:
 
     assert detect_escalation(plain) is False
     assert detect_escalation(escalated) is True
+
+
+def test_detect_escalation_does_not_stick_to_later_turns() -> None:
+    """回归：转过人工之后，**下一轮**不该再被判成"本轮转人工"。
+
+    修复前的实现扫整段历史，而历史由 checkpointer 累积——
+    于是用户随便再问点别的，前端每轮都还挂着"已触发转人工"的横幅。
+    这是实际使用中发现的缺陷（不是审出来的），这条用例把它钉住。
+    """
+    history = [
+        HumanMessage(content="转人工"),
+        AIMessage(content=""),
+        ToolMessage(content="已记录", name=ESCALATE_TOOL_NAME, tool_call_id="c1"),
+        AIMessage(content="已经帮你转接人工客服了"),
+        # ↓ 用户又问了一句完全无关的，这才是"本轮"的开始
+        HumanMessage(content="你们几点下班？"),
+        AIMessage(content="人工客服在线时间是 9:00-21:00。"),
+    ]
+
+    assert detect_escalation(history) is False, "上一轮转过人工，不该影响这一轮"
+
+
+def test_detect_escalation_still_detects_within_a_turn_that_has_history() -> None:
+    """反面：本轮**确实**调了转人工时，带不带历史都必须判成 True。
+
+    少了这条，"修复"有可能被写成"永远返回 False"而测试照样绿。
+    """
+    history = [
+        HumanMessage(content="你好"),
+        AIMessage(content="在的"),
+        HumanMessage(content="算了，转人工吧"),
+        AIMessage(content=""),
+        ToolMessage(content="已记录", name=ESCALATE_TOOL_NAME, tool_call_id="c2"),
+    ]
+
+    assert detect_escalation(history) is True

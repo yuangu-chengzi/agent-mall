@@ -234,6 +234,7 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         reason=result.reason,
         escalate=result.escalate,
         pending_action=result.pending_action,
+        cards=result.cards,
     )
 
 
@@ -263,6 +264,7 @@ async def chat_confirm(payload: ConfirmRequest, request: Request) -> ChatRespons
         reason=result.reason,
         escalate=result.escalate,
         pending_action=result.pending_action,
+        cards=result.cards,
     )
 
 
@@ -394,20 +396,49 @@ def _login_error(exc: MallError) -> HTTPException:
 # 商城前端与客服聊天页：都是静态文件，无构建步骤（见 app/static/）
 _WEBUI_DIR = Path(__file__).parent / "static"
 
+#: 前端资源一律"用之前先跟服务端确认一下"。
+#:
+#: 起因是一次真实的踩坑：改了 `chat.css` 之后用户那边**看着没变**，
+#: 排查半天以为是 CSS 写错了，最后确认 CSS 是对的——是他的浏览器拿的还是旧文件。
+#: `StaticFiles` 默认只发 `etag` / `last-modified`、**不发 `Cache-Control`**，
+#: 浏览器于是按 `last-modified` 推算一个"启发式新鲜期"，期间直接用缓存不再问服务端。
+#:
+#: 用 ``no-cache``（**不是** ``no-store``）：意思是"用之前确认一下"，
+#: 文件没变就是一次 304、很便宜；变了立刻拿到新的。
+#: 前端资源本来就该这样——文件名里没有内容指纹（不是 `chat.a1b2c3.css`），
+#: 缓存住了就只能靠用户手动强刷，而用户根本不知道该强刷。
+#:
+#: **刻意不用全局中间件**：`BaseHTTPMiddleware` 会和流式响应打架（它会缓冲 body），
+#: 而 `/api/chat/stream` 就在同一个应用里。只在这三个入口上加头，影响面最小。
+_NO_CACHE = {"Cache-Control": "no-cache"}
+
+
+class _NoCacheStaticFiles(StaticFiles):
+    """在 StaticFiles 的基础上补一个 Cache-Control。
+
+    重写 ``get_response`` 而不是 ``file_response``：前者是各个 Starlette 版本都稳定的入口，
+    后者的签名在版本之间变过。
+    """
+
+    async def get_response(self, path: str, scope):  # type: ignore[override]
+        response = await super().get_response(path, scope)
+        response.headers.update(_NO_CACHE)
+        return response
+
 
 @app.get("/", include_in_schema=False)
 async def webui_root() -> FileResponse:
     """根路径给商城首页（H5 单页，`#/xxx` 是页面路由）。"""
-    return FileResponse(_WEBUI_DIR / "index.html")
+    return FileResponse(_WEBUI_DIR / "index.html", headers=_NO_CACHE)
 
 
 @app.get("/chat", include_in_schema=False)
 async def chat_page() -> FileResponse:
     """AI 客服聊天页（商城页右下角浮标指向这里）。"""
-    return FileResponse(_WEBUI_DIR / "chat.html")
+    return FileResponse(_WEBUI_DIR / "chat.html", headers=_NO_CACHE)
 
 
-app.mount("/ui", StaticFiles(directory=_WEBUI_DIR, html=True), name="ui")
+app.mount("/ui", _NoCacheStaticFiles(directory=_WEBUI_DIR, html=True), name="ui")
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:

@@ -21,6 +21,7 @@ from app.graph.runner import (
     FALLBACK_CONFIRM,
     FALLBACK_SERVICE_UNAVAILABLE,
     FALLBACK_TOO_COMPLEX,
+    collect_cards,
     detect_escalation,
     extract_reply,
     resolve_thread_id,
@@ -92,6 +93,7 @@ async def _final_event(graph: Any, config: dict[str, Any], usage: TurnUsage) -> 
     values = (state.values if state else {}) or {}
     messages = values.get("messages", [])
     escalate = detect_escalation(messages)
+    cards = collect_cards(messages)
 
     interrupts = getattr(state, "interrupts", ()) or ()
     if interrupts:
@@ -99,13 +101,17 @@ async def _final_event(graph: Any, config: dict[str, Any], usage: TurnUsage) -> 
         pending = payload if isinstance(payload, dict) else {"raw": str(payload)}
         logger.info("流式对话停在写操作确认：action=%s", pending.get("action"))
         return _done(
-            pending.get("ask") or FALLBACK_CONFIRM, escalate=escalate, pending_action=pending, usage=usage
+            pending.get("ask") or FALLBACK_CONFIRM,
+            escalate=escalate,
+            pending_action=pending,
+            cards=cards,
+            usage=usage,
         )
 
     reply = extract_reply(messages)
     if not reply:
         return _done(FALLBACK_TOO_COMPLEX, degraded=True, reason="no_reply", escalate=True, usage=usage)
-    return _done(reply, escalate=escalate, usage=usage)
+    return _done(reply, escalate=escalate, cards=cards, usage=usage)
 
 
 async def _messages_events(chunk: Any) -> AsyncIterator[dict[str, Any]]:
@@ -149,6 +155,7 @@ def _done(
     reason: str | None = None,
     escalate: bool = False,
     pending_action: dict[str, Any] | None = None,
+    cards: list[dict[str, Any]] | None = None,
     usage: TurnUsage | None = None,
 ) -> dict[str, Any]:
     usage = usage or TurnUsage()
@@ -160,6 +167,9 @@ def _done(
             "reason": reason,
             "escalate": escalate,
             "pending_action": pending_action,
+            # 工具捎回来的结构化卡片（商品搜索结果等）。**内容不经过模型**——
+            # 模型只看到工具的文本输出，URL 这类"抄错就废"的东西走 artifact 直达前端。
+            "cards": cards or [],
             # 本轮 token 用量：前端可展示，后端据此累计成本（见 app/memory/usage.py）
             "usage": {
                 "llm_calls": usage.calls,

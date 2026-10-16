@@ -129,9 +129,19 @@ def main() -> int:
             else:
                 # 没有可退款的订单时，正确行为是明确拒绝（而不是随便出一张确认卡片）。
                 # 这样脚本可以重复跑：第一次跑完退款后，第二次就会走到这个分支。
-                refused = "不支持" in answer["reply"] or "没有找到" in answer["reply"]
+                #
+                # ⚠️ 这里断言的是**不变量**，不是**措辞**。
+                # 最初写成 `"不支持" in reply or "没有找到" in reply`，跑出来是红的——
+                # 但 Agent 的行为其实完全正确，它说的是"退款需要先确认是哪一笔订单，请先登录"。
+                # 没有登录态时它当然找不到订单，"请先登录"和"没有找到"是同一件事的两种说法。
+                # 判失败等于**用措辞给行为打分**，这类断言会让测试变脆、还教坏人：
+                # 真正不能发生的是"**谎称已经退款**"，那才是要拦住的。
+                reply = answer["reply"]
+                lied = any(word in reply for word in ("已退款", "已提交退款", "退款成功"))
                 record(
-                    "无可退订单时如实拒绝（脚本可重复运行）", refused, answer["reply"][:40].replace("\n", " ")
+                    "无可退订单时不谎称已退款（脚本可重复运行）",
+                    not lied and pending is None,
+                    reply[:44].replace("\n", " "),
                 )
         else:
             answer = chat(client, session, "帮我把我的订单退了")

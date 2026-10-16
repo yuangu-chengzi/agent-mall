@@ -37,6 +37,13 @@ class ChatResponse(BaseModel):
             "字段含 action / ask / summary / impact / reversible 等。"
         ),
     )
+    cards: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "本轮工具捎回来的结构化卡片，前端渲染成图文卡片而不是文字。"
+            "目前只有商品搜索会用，每项含 id / name / price / picUrl / brief。"
+        ),
+    )
 
 
 class ConfirmRequest(BaseModel):
