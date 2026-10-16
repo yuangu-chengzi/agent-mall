@@ -7,6 +7,10 @@
   --bg: #f6f7f9; --panel: #fff; --line: #ecedf1; --text: #1b1f24;
   --muted: #8e949f; --brand: #2f6fed; --warn: #c47f17; --warn-bg: #fff8e6;
   --ok: #12a150; --danger: #e5484d;
+  /* 版心宽度，和商城页 base.css 的 --maxw 取同一个值。
+     **两边必须一致**：客服页原来是 860px、商城是 560px，宽了 1.5 倍，
+     结果同一张订单卡片在两边看起来完全不是一个东西。 */
+  --maxw: 560px;
 }
 
 * { box-sizing: border-box; }
@@ -17,6 +21,23 @@ body {
   height: 100vh; display: flex; flex-direction: column;
 }
 
+/* 宽屏下收成手机宽度、两侧留白——和商城页同一套做法（base.css 里是 #app 那条规则）。
+   客服页原来是全屏铺开的，桌面上看什么都大一号。 */
+@media (min-width: 620px) {
+  body { background: #eceef1; }
+}
+
+/* 登录面板和主界面都收在同一列里（它们都是 body 的直接子元素）。
+   用 body > * 而不是逐个点名：以后再加顶层块也不用记得回来补一条。 */
+body > section,
+body > #app {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-left: auto;
+  margin-right: auto;
+}
+body > #app { background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+
 header {
   background: var(--panel); border-bottom: 1px solid var(--line); padding: 9px 12px;
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -25,6 +46,9 @@ header h1 { font-size: 15px; margin: 0; }
 header .spacer { flex: 1; }
 header a.back { color: var(--muted); font-size: 13px; text-decoration: none; }
 header a.back:hover { color: var(--brand); }
+/* 顶栏控件压紧一档：版心收到 560px 之后，按默认字号这一排会折成两行 */
+header button { font-size: 12px; padding: 4px 10px; }
+header .chip { padding: 1px 8px; }
 
 .chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
 .chip.ok { color: var(--ok); border-color: #bfe3cd; background: #f2fbf5; }
@@ -36,7 +60,7 @@ button.danger { color: var(--danger); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 
 main { flex: 1; overflow-y: auto; padding: 16px; }
-.wrap { max-width: 860px; margin: 0 auto; }
+.wrap { margin: 0 auto; }  /* 宽度由 body > #app 的 --maxw 统一管，这里不再各写一份 */
 
 /* 登录面板 */
 #login { max-width: 380px; margin: 8vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
@@ -70,10 +94,61 @@ main { flex: 1; overflow-y: auto; padding: 16px; }
 .card .btns { display: flex; gap: 8px; }
 .card.done { border-color: var(--line); opacity: .72; }
 
+/* 工具捎回来的卡片（走 artifact，见 chat.html 的 addCards）。
+   两种：商品卡片（.goods-row）和订单卡片（.order-card），用 kind 字段区分。
+
+   命名避开 .card —— 本页那个是"写操作确认卡片"，含义完全不同，撞名会一起变样。
+   宽度收在 420px：卡片放在对话里，跟着气泡走，比横跨整屏的抽屉收敛得多
+   （用户对上一版抽屉的反馈就是"太大了"）。 */
+/* 占满整列（不再挤在 76% 宽的气泡里）——订单列表要「和待发货那里一样」，
+   商城那个列表就是整列宽 + 卡片之间留白。 */
+.cards { margin: 8px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+
+/* ---- 商品卡片 ---- */
+.goods-row { display: flex; gap: 10px; align-items: center; padding: 8px; background: var(--panel);
+             border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; }
+.goods-row:active { background: #f2f4f8; }
+.goods-row .thumb { width: 64px; height: 64px; flex: 0 0 64px; object-fit: cover;
+                    border-radius: 8px; background: #f0f1f4; }
+.goods-row .body { min-width: 0; flex: 1; }
+.goods-row .name { font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2;
+                   -webkit-box-orient: vertical; overflow: hidden; }
+.goods-row .brief { font-size: 12px; color: var(--muted); margin-top: 2px;
+                    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goods-row .price { font-size: 14px; color: var(--danger); font-weight: 600; margin-top: 4px; }
+
+/* ---- 订单卡片：结构照商城「我的订单」页（app.css 的 .order-card），
+        差别只在底部——那边一排操作按钮，这里只有一个「咨询客服」。 ---- */
+.order-card { background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; overflow: hidden; }
+.order-card .top { display: flex; align-items: center; justify-content: space-between;
+                   padding: 10px 12px 6px; font-size: 12px; color: var(--muted); gap: 8px; }
+.order-card .top .st { font-size: 13px; font-weight: 600; color: var(--text); flex: 0 0 auto; }
+.order-card .top .st.warn { color: var(--warn); }
+.order-card .top .st.ok { color: var(--ok); }
+/* 底部一行：「共 N 件 · 实付 ¥X」在左，操作按钮在右。
+   点「咨询客服」之后这个按钮会被换成三个（查物流/退货/退款），
+   所以这里要能换行——560px 下金额 + 三个按钮排不下时折到第二行，而不是溢出。 */
+.order-card .bottom { display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+                      flex-wrap: wrap; padding: 8px 12px 10px; border-top: 1px solid var(--line); }
+.order-card .bottom .total { margin-right: auto; font-size: 12px; color: var(--muted); }
+.order-card .bottom .total b { color: var(--danger); font-size: 14px; }
+.order-card .bottom .consult { flex: 0 0 auto; font-size: 12px; padding: 5px 12px;
+                               border: 1px solid var(--brand); color: var(--brand);
+                               background: var(--panel); border-radius: 999px; }
+
+.goods-line { display: flex; gap: 10px; padding: 8px 12px; }
+.goods-line img { width: 56px; height: 56px; border-radius: 8px; background: var(--bg);
+                  object-fit: cover; flex: none; }
+.goods-line .info { flex: 1; min-width: 0; }
+.goods-line .name { font-size: 13px; line-height: 1.4; max-height: 2.8em; overflow: hidden; }
+.goods-line .spec { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.goods-line .right { text-align: right; font-size: 13px; flex: 0 0 auto; }
+.goods-line .right .num { font-size: 12px; color: var(--muted); }
 #quick { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 16px; display: flex; gap: 8px; flex-wrap: wrap; }
 #quick button { font-size: 13px; }
 
 footer { background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
-#composer { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+#composer { margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
 #composer textarea { flex: 1; resize: none; min-height: 44px; max-height: 140px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
-#state { max-width: 860px; margin: 8px auto 0; font-size: 12px; color: var(--muted); display: flex; gap: 14px; }
+#state { margin: 8px auto 0; font-size: 12px; color: var(--muted); display: flex; gap: 14px; }

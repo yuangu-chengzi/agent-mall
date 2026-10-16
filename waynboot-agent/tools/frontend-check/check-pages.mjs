@@ -118,12 +118,18 @@ const ROUTES = [
   [/^\/user\/info/, () => ({ id: 93, nickname: "小七", mobile: "13800000001", avatar: "/upload/avatar.webp", gender: 1 })],
   [/^\/comment\/tagNum/, () => ({ goodsNum: 4, middleNum: 1, badNum: 0, totalNum: 5, hasPictureNum: 1 })],
   [/^\/comment\/list/, () => ({ records: [COMMENT, { ...COMMENT, id: 2, star: 3, content: "还行吧", picUrls: [] }], total: 2, pages: 1, current: 1 })],
-  [/^\/seckill\/list/, () => ({ records: [{ id: 2, name: "限时秒杀 · 家居专场", brief: "低至 5 折", startTime: "2026-10-03 19:00:00", endTime: "2026-10-06 19:00:00", status: 1 }], total: 1, pages: 1 })],
+  // ⚠️ 秒杀活动的时间**必须相对当前时间算**，不能写死。
+  //
+  // 这里原来写的是 "2026-10-03 ~ 2026-10-06"。页面（js/pages/seckill.js:53）按
+  // `now > end ? "已结束" : "抢购中"` 判状态，于是**日期一过，断言就自己烂掉**——
+  // 2026-10-16 跑的时候两项秒杀检查直接变红，而代码一行没改过。
+  // 这种"定时炸弹"最坑的地方是：红的时候你会以为是刚改的东西弄坏的。
+  [/^\/seckill\/list/, () => ({ records: [ACTIVITY], total: 1, pages: 1 })],
   [/^\/seckill\/token\//, () => ({ token: "tk-seckill", expireSecond: 60 })],
   [/^\/seckill\/submit/, () => ({ orderSn: "1790928945000099", status: "PROCESSING", actualPrice: 649.5 })],
   [/^\/seckill\/result\//, () => ({ orderSn: "1790928945000099", success: true })],
   [/^\/seckill\/detail\//, () => ({
-    activity: { id: 2, name: "限时秒杀 · 家居专场", brief: "低至 5 折", startTime: "2026-10-03 19:00:00", endTime: "2026-10-06 19:00:00", status: 1 },
+    activity: ACTIVITY,
     skuList: [{ id: 2, activityId: 2, goodsId: 1181014, goodsName: "云朵抗菌鹅绒被 冬被加厚", picUrl: "/upload/a.webp", specifications: ["150×200cm", "1000g"], seckillPrice: 649.5, availableStock: 50, limitCount: 2, status: 1 }],
   })],
 ];
@@ -186,6 +192,47 @@ const ORDER = {
   orderStatusText: "已付款",
   handleOption: { cancel: false, delete: false, pay: false, comment: false, confirm: false, refund: true, rebuy: false, aftersale: false },
   goodsList: [{ id: 1, goodsId: 1181000, goodsName: "母亲节礼物-舒适安睡组合", goodsSn: "1181000", number: 1, price: 59.7, specifications: ["1.5m床垫*1"], picUrl: "/upload/a.webp" }],
+};
+
+/** 秒杀活动：时间**相对当前**算，保证永远落在"抢购中"。
+ *
+ * 页面的状态判定是 `now > end ? "已结束" : "抢购中"`（js/pages/seckill.js:53），
+ * 所以夹具里写死的日期一过期，检查就会自己变红——而且红的时候看起来像刚改坏了什么。
+ * 用相对时间就没有这个问题。
+ */
+const pad = (n) => String(n).padStart(2, "0");
+const toLocal = (d) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const HOUR = 3600 * 1000;
+
+const ACTIVITY = {
+  id: 2,
+  name: "限时秒杀 · 家居专场",
+  brief: "低至 5 折",
+  startTime: toLocal(new Date(Date.now() - 2 * HOUR)),
+  endTime: toLocal(new Date(Date.now() + 24 * HOUR)),
+  status: 1,
+};
+
+// 工具通过 ToolMessage.artifact 捎回来的两种卡片（见 app/tools/goods.py 与 orders.py 的 _*_cards）。
+// 注意它们的形状和上面那个 ORDER 不一样：ORDER 是商城 /order/list 的原始返回，
+// 这里是后端裁剪过的、专供前端渲染的瘦卡片。
+const ORDER_CARD = {
+  kind: "order",
+  id: 900001,
+  orderSn: "9000000000000001",
+  statusText: "已付款",
+  actualPrice: "59.70",
+  goods: [{ name: "母亲节礼物-舒适安睡组合", picUrl: "/upload/a.webp", number: 1, price: "59.70", specs: ["1.5m床垫*1"] }],
+};
+
+const GOODS_CARD = {
+  kind: "goods",
+  id: 1024,
+  name: "小米手机 12",
+  price: "2999.00",
+  picUrl: "/upload/b.webp",
+  brief: "旗舰机型",
 };
 
 const ORDER_DETAIL = {
@@ -401,35 +448,126 @@ console.log("\n===== 结算页金额 =====");
 }
 
 /* ------------------------------------------------------------------ *
- * 4.5 客服页的快捷项：缺信息的应该"填输入框"，而不是替用户编一个
+ * 4.5 客服页：快捷项 + 客服回复里的卡片（商品卡片 / 订单卡片）
  * ------------------------------------------------------------------ */
-
-console.log("\n===== 客服页快捷项 =====");
+console.log("\n===== 两个页面是不是一个产品 =====");
 {
-  // 客服页是独立 HTML（带内联脚本），单开一个带 runScripts 的 jsdom 来跑
+  // 客服页曾经是全屏铺开的（.wrap 860px），而商城是 560px 的手机宽度——
+  // 同一张订单卡片在两边看着完全不是一个东西，用户一眼就看出"这不是同一个产品"。
+  // 这条断言锁的是**两边的版心宽度必须相等**这个不变量（不是某个具体像素值，
+  // 将来一起改成别的值也没关系，只要两边一起改）。
+  const cssVar = (file, name) => {
+    const m = readFileSync(resolve(STATIC_DIR, file), "utf8").match(
+      new RegExp(`--${name}:\\s*([^;]+);`),
+    );
+    return m && m[1].trim();
+  };
+  const chatMaxw = cssVar("css/chat.css", "maxw");
+  const mallMaxw = cssVar("css/base.css", "maxw");
+  check("客服页与商城页版心宽度一致",
+    Boolean(chatMaxw) && chatMaxw === mallMaxw,
+    `客服=${chatMaxw ?? "(未定义)"} 商城=${mallMaxw}`);
+
+  const chatCss = readFileSync(resolve(STATIC_DIR, "css/chat.css"), "utf8");
+  check("客服页主界面被收进版心（宽屏留白）",
+    /body\s*>\s*#app[\s\S]{0,200}?max-width:\s*var\(--maxw\)/.test(chatCss),
+    "body > #app 上没有 max-width: var(--maxw)");
+}
+
+console.log("\n===== 客服页：快捷项与卡片 =====");
+{
+  // 客服页是独立 HTML（带内联脚本），单开一个带 runScripts 的 jsdom 来跑。
+  // **两个接口都打桩**：订单卡片现在由客服回复下发（走 SSE 的 done.cards），
+  // 不打桩就只能测到"未登录"那条分支，卡片渲染本身一概测不到。
+  const streamFrame = (payload) => "event: done\ndata: " + JSON.stringify(payload) + "\n\n";
+
   const chatDom = new JSDOM(readFileSync(resolve(STATIC_DIR, "chat.html"), "utf8"), {
     url: "http://localhost:8300/chat",
     runScripts: "dangerously",
     pretendToBeVisual: true,
     beforeParse(win) {
-      win.fetch = globalThis.fetch; // 别让 jsdom 的 fetch 抛 "not implemented"
-      win.localStorage.clear(); // 从"未登录"开始，免得 enterApp 去拉会话
+      win.localStorage.clear();
+      win.fetch = async (url) => {
+        const u = String(url);
+        if (u.includes("/api/chat/stream")) {
+          // 造一个最小的 SSE 响应：一帧 done，带上两种卡片
+          const frames = [streamFrame({ reply: "你的订单在这里：", cards: [ORDER_CARD, GOODS_CARD] })];
+          let i = 0;
+          return {
+            ok: true,
+            status: 200,
+            body: {
+              getReader: () => ({
+                read: async () =>
+                  i < frames.length
+                    ? { done: false, value: new TextEncoder().encode(frames[i++]) }
+                    : { done: true, value: undefined },
+              }),
+            },
+          };
+        }
+        if (u.includes("/api/sessions/")) return { ok: false, status: 404, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
     },
   });
   const doc = chatDom.window.document;
   const click = (label) => [...doc.querySelectorAll("#quick button")].find((b) => b.textContent.trim() === label).click();
+  const tick = () => new Promise((r) => setTimeout(r, 0));
 
-  click("找商品");
-  const filled = doc.getElementById("input").value;
-  check("「找商品」只是把话头填进输入框", filled === "帮我找找有没有", `input="${filled}"`);
-  check("「找商品」没有直接把消息发出去", doc.querySelectorAll("#turns .turn").length === 0);
+  const labels = [...doc.querySelectorAll("#quick button")].map((b) => b.textContent.trim());
+  check("快捷项是我的订单/退货政策/转人工",
+    JSON.stringify(labels) === JSON.stringify(["我的订单", "退货政策", "转人工"]), labels.join("、"));
 
-  click("算价格");
-  check("「算价格」同样只填不发", doc.getElementById("input").value === "帮我算一下：");
-
-  // 反面对照：信息已经完整的那几个，点了就该发出去（一问一答两条气泡）
+  // 未登录点「我的订单」也要真的发出去（由客服那边回"请先登录"），不再是前端弹抽屉
   click("我的订单");
-  check("信息完整的「我的订单」点了会直接发送", doc.querySelectorAll("#turns .turn").length >= 1);
+  await tick();
+
+  // ---- 卡片渲染（订单 + 商品两种，走同一根 done.cards 通道）----
+  check("客服回复里的卡片渲染出来了", doc.querySelectorAll(".cards").length === 1);
+  check("订单卡片结构正确", doc.querySelectorAll(".cards .order-card").length === 1);
+  check("订单卡片带订单号与状态",
+    doc.querySelector(".cards .order-card")?.textContent.includes(ORDER_CARD.orderSn) &&
+    doc.querySelector(".cards .order-card")?.textContent.includes("已付款"));
+  check("订单卡片带商品缩略图", doc.querySelectorAll(".cards .order-card .goods-line img").length === 1);
+  check("商品图地址经 BFF 代理转写",
+    doc.querySelector(".cards .order-card img")?.getAttribute("src") === "/api/mall/upload/a.webp",
+    doc.querySelector(".cards .order-card img")?.getAttribute("src"));
+  check("订单卡片有「咨询客服」按钮", doc.querySelectorAll(".cards [data-consult]").length === 1);
+  check("商品卡片也能渲染（kind=goods）", doc.querySelectorAll(".cards .goods-row").length === 1);
+  check("商品卡片链到商城详情页",
+    doc.querySelector(".cards .goods-row")?.getAttribute("href") === "/#/goods/1024",
+    doc.querySelector(".cards .goods-row")?.getAttribute("href"));
+  // 卡片要挂整列，不能挤进 76% 宽的气泡——挤进去一张订单卡会折好几行，反而分不清。
+  check("卡片挂整列而不是挤在气泡里",
+    doc.querySelector(".cards")?.parentElement?.id === "turns",
+    doc.querySelector(".cards")?.parentElement?.id);
+
+  // ---- 点「咨询客服」：不该直接替用户决定，要先给出三个去向 ----
+  // 用户反馈过"点咨询客服它直接给我查物流了，应该是有选择的"。
+  const turnsBeforeClick = doc.querySelectorAll("#turns .turn").length;
+  doc.querySelector(".cards [data-consult]").click();
+  await tick();
+  check("点「咨询客服」本身不发消息（先给选项）",
+    doc.querySelectorAll("#turns .turn").length === turnsBeforeClick);
+
+  const actions = [...doc.querySelectorAll(".cards .order-card .bottom .consult")];
+  check("展开三个去向", actions.length === 3, `实际 ${actions.length} 个`);
+  check("三个去向是查物流/怎么退货/申请退款",
+    JSON.stringify(actions.map((b) => b.textContent.trim())) ===
+      JSON.stringify(["查物流", "怎么退货", "申请退款"]),
+    actions.map((b) => b.textContent.trim()).join("、"));
+
+  // ---- 点了其中一个，才真的把对应的话发出去 ----
+  const before = doc.querySelectorAll("#turns .turn").length;
+  actions[0].click();
+  await tick();
+  check("点其中一个才真的发出去", doc.querySelectorAll("#turns .turn").length > before);
+  // 断言用户气泡里的原话（不能断言 #turns 的 textContent——订单卡片自己就含订单号，
+  // 那样即使没发出去也会通过）
+  const lastUser = [...doc.querySelectorAll("#turns .turn.user .bubble")].pop();
+  check("发出去的话里带订单号", (lastUser?.textContent || "").includes(ORDER_CARD.orderSn),
+    lastUser?.textContent);
 
   chatDom.window.close();
 }

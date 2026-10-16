@@ -41,13 +41,12 @@
 
   <main id="main"><div class="wrap" id="turns"></div></main>
 
-  <!-- 快捷项分两种：data-msg 是"问题已经完整"，点了直接发；
-       data-fill 是"还缺你的信息"，只把话头填进输入框，等你补完再发 -->
+  <!-- 快捷项：问题已经完整，点了直接发出去。
+       订单列表**不再弹抽屉**——用户反馈"弹出来的列表太大了"。
+       现在由客服在对话里回复，列表以卡片形式跟着气泡走，尺寸自然收敛。 -->
   <div id="quick">
     <button type="button" data-msg="我的订单到哪了？">我的订单</button>
     <button type="button" data-msg="你们的退货退款政策是什么？">退货政策</button>
-    <button type="button" data-fill="帮我找找有没有" title="点一下，再补上商品名">找商品</button>
-    <button type="button" data-fill="帮我算一下：" title="点一下，再补上要算的数">算价格</button>
     <button type="button" data-msg="我要转人工">转人工</button>
   </div>
 
@@ -238,9 +237,170 @@ function addUsageLine(wrap, usage) {
   line.textContent = `本轮用量：${usage.llm_calls} 次调用 · 输入 ${usage.input_tokens} · 输出 ${usage.output_tokens} tokens`;
   wrap.appendChild(line);
 }
+/* --------------------- 工具捎回来的卡片（artifact） --------------------- */
+
+function esc(text) {
+  // 本页没有 ui.js 的 esc()（独立页面、不能 import），内联一份。
+  // 用它而不是手写 replace：走 textContent 转义，不会漏掉引号之类的边界。
+  const box = document.createElement("div");
+  box.textContent = text == null ? "" : String(text);
+  return box.innerHTML;
+}
+
+function pic(url) {
+  // 卡片里的 picUrl 是 mall 的相对路径（/upload/x.webp），浏览器要经 BFF 代理拿。
+  // 规则与商城页 js/api.js 的 pic() 完全一致，两边必须同源，否则有一边会 404。
+  if (!url) return "";
+  if (/^(https?:|data:)/.test(url)) return url;
+  return "/api/mall" + (url.startsWith("/") ? url : "/" + url);
+}
+
+const money = (value) => (value == null ? "0.00" : Number(value).toFixed(2));
+
+/**
+ * 点「咨询客服」之后可以选的三个去向。
+ *
+ * 这三个背后是**三条真的不同的链路**，不是同一句话的三种说法：
+ *
+ * | 按钮 | 发出的原话 | 走到哪 |
+ * |---|---|---|
+ * | 查物流 | 「帮我查一下订单 X 的物流」 | `logistics` 工具，只读，按状态给话术 |
+ * | 怎么退货 | 「订单 X 想退货，需要什么条件？」 | 解释退货条件/流程，只读，**不动数据** |
+ * | 申请退款 | 「订单 X 我要申请退款」 | `request_refund`，写操作，**弹确认卡片** |
+ *
+ * 「怎么退货」这个措辞是实测出来的：说「我要退货，怎么操作？」时模型会直接调
+ * `request_refund`（写操作），和「申请退款」没区别；改成**疑问句**
+ * （"需要什么条件"）它才会去解释。**这个商城只有"申请退款"一个售后写操作，
+ * 没有独立的退货流程**，所以把"问怎么办"和"直接办"分成两个按钮，
+ * 比给两个都会退款的按钮诚实。
+ *
+ * 不对订单状态做过滤：已经退过款的订单再点"申请退款"，客服会如实说"不支持"——
+ * 那反而是**正确行为**（工具层是 fail-closed 的），也让演示能看到失败路径。
+ */
+const CONSULT_ACTIONS = [
+  ["查物流", (sn) => `帮我查一下订单 ${sn} 的物流`],
+  ["怎么退货", (sn) => `订单 ${sn} 想退货，需要什么条件？`],
+  ["申请退款", (sn) => `订单 ${sn} 我要申请退款`],
+];
+
+/* 卡片目前有两种，靠 ``kind`` 字段区分：
+     goods —— 商品搜索结果（工具 search_goods）
+     order —— 订单列表（工具 my_orders）
+   两种走的是**同一根通道**（ToolMessage.artifact → done.cards → 这里），
+   以后再加种类只要在这里加一个分支，通道本身不用动。 */
+
+function goodsCardHtml(card) {
+  return `
+    <a class="goods-row" href="/#/goods/${encodeURIComponent(card.id)}">
+      <img class="thumb" data-pic="${esc(card.picUrl || "")}" alt="" loading="lazy">
+      <div class="body">
+        <div class="name">${esc(card.name || "")}</div>
+        ${card.brief ? `<div class="brief">${esc(card.brief)}</div>` : ""}
+        <div class="price">¥${esc(card.price)}</div>
+      </div>
+    </a>`;
+}
+
+/**
+ * 订单卡片。结构照着商城「我的订单」页（js/pages/orders.js 的 orderCard + app.css 的 .order-card），
+ * 差别只有底部——那边是一排操作按钮，这里只有一个「咨询客服」。
+ *
+ * 这一版是**在对话里渲染**的，不再弹抽屉。用户反馈抽屉"太大了、整个下面弹出来"，
+ * 放进对话就跟着气泡的宽度走，尺寸自然收敛。
+ */
+function orderCardHtml(card) {
+  const goods = card.goods || [];
+  const count = goods.reduce((n, g) => n + Number(g.number || 0), 0);
+  const status = card.statusText || "";
+  const statusClass = /未付款/.test(status) ? "warn" : /已付款|已发货|收货/.test(status) ? "ok" : "";
+
+  return `
+    <div class="order-card">
+      <div class="top">
+        <span>订单号 ${esc(card.orderSn)}</span>
+        <span class="st ${statusClass}">${esc(status)}</span>
+      </div>
+      ${goods
+        .map((g) => {
+          const specs = (g.specs || []).filter(Boolean);
+          return `
+        <div class="goods-line">
+          <img data-pic="${esc(g.picUrl || "")}" alt="" loading="lazy">
+          <div class="info">
+            <div class="name">${esc(g.name)}</div>
+            ${specs.length ? `<div class="spec">${esc(specs.join(" / "))}</div>` : ""}
+          </div>
+          <div class="right">
+            <div>¥${esc(g.price)}</div>
+            <div class="num">×${esc(g.number)}</div>
+          </div>
+        </div>`;
+        })
+        .join("")}
+      <div class="bottom">
+        <span class="total">共 ${count} 件 · 实付 <b>¥${esc(card.actualPrice)}</b></span>
+        <button class="consult" data-consult="${esc(card.orderSn)}" type="button">咨询客服</button>
+      </div>
+    </div>`;
+}
+
+function addCards(cards) {
+  // 卡片数据来自工具的 ToolMessage.artifact，**没经过大模型**——
+  // 图片链接很长，让模型抄进回复容易抄断，而且让 LLM 当传输层本来就不对。
+  //
+  // 挂到 #turns 上（整列宽）而不是挂进机器人那一轮的 wrap（只有 76% 宽）：
+  // 订单列表要和商城「我的订单」页看着一样，而那边就是整列宽。
+  // 挤在气泡宽度里的话，一张卡片的信息会折成好几行，反而更分不清哪条属于哪笔订单。
+  if (!cards || !cards.length) return;
+
+  const box = document.createElement("div");
+  box.className = "cards";
+  box.innerHTML = cards
+    .map((card) => (card.kind === "order" ? orderCardHtml(card) : goodsCardHtml(card)))
+    .join("");
+
+  // 图片地址要经 BFF 代理，且失败时藏起来（mall 没带 UPLOAD_DIR 时就是这情况）。
+  // 不用内联 onerror：和本文件其它地方一样统一用属性赋值，也别给 CSP 添麻烦。
+  box.querySelectorAll("img[data-pic]").forEach((img) => {
+    img.src = pic(img.dataset.pic);
+    img.onerror = () => { img.style.visibility = "hidden"; };
+  });
+
+  // 「咨询客服」点开给出**三个去向**，而不是直接替用户决定查物流。
+  //
+  // 起因：第一版点一下就直接发了"查物流"，用户反馈"应该是有选择的，查物流、退货、退款"。
+  // 这一步仍然**不调模型**——展开的是固定的三个动作，点了才把对应的话发出去。
+  box.querySelectorAll("[data-consult]").forEach((btn) => {
+    btn.onclick = () => {
+      const orderSn = btn.dataset.consult;
+      // ⚠️ 必须先拿住父节点再 remove()：`btn.remove()` 之后 `btn.parentElement` 就是 null 了，
+      // 再用它 appendChild 会直接抛 "Cannot read properties of null"。
+      const bar = btn.parentElement;
+      // 只换掉按钮，保留左边那行「共 N 件 · 实付 ¥X」
+      btn.remove();
+      CONSULT_ACTIONS.forEach(([label, build]) => {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "consult";
+        action.textContent = label;
+        action.onclick = () => send(build(orderSn));
+        bar.appendChild(action);
+      });
+    };
+  });
+
+  $("turns").appendChild(box);
+  scrollToEnd();
+}
+
 function scrollToEnd() { $("main").scrollTop = $("main").scrollHeight; }
 
 /* ------------------------------ 聊天 ------------------------------ */
+/**
+ * 发一条消息并流式接收回复。
+ *
+ * @param {string} message 要发出去的话
+ */
 async function send(message) {
   if (busy || !message.trim()) return;
   busy = true;
@@ -308,6 +468,9 @@ function handleFrame(frame, wrap, bubble) {
       bubble.textContent += "\n（降级：" + (data.reason || "未知") + "）";
     }
     if (data.escalate) addEscalate();
+    // 顺序上卡片在确认卡片之前：商品卡片是"给你看的东西"，确认卡片是"等你拍板的东西"，
+    // 后者更该挨着底部、离用户的手更近。
+    if (data.cards) addCards(data.cards);
     if (data.pending_action) addConfirmCard(wrap, data.pending_action);
     if (data.usage && data.usage.llm_calls) addUsageLine(wrap, data.usage);
     scrollToEnd();
@@ -345,16 +508,6 @@ $("input").addEventListener("keydown", (e) => {
 });
 document.querySelectorAll("#quick button").forEach((btn) => {
   btn.onclick = () => {
-    // 「找商品」「算价格」这类缺用户信息的，只把话头填进输入框并聚焦，
-    // 让用户自己补——不能替他编一个（原来「找商品」直接发"帮我找找有没有床垫"，
-    // AI 就照着"床垫"去查了，用户会觉得"我还没说是什么它就自己决定了"）
-    if (btn.dataset.fill !== undefined) {
-      const box = $("input");
-      box.value = btn.dataset.fill;
-      box.focus();
-      box.setSelectionRange(box.value.length, box.value.length);
-      return;
-    }
     send(btn.dataset.msg);
   };
 });
