@@ -32,6 +32,7 @@
       ],
       "recalled": [
         "shop_address",
+        "shop_member",
         "shop_order",
         "shop_order_goods",
         "shop_order_status_log",
@@ -44,6 +45,7 @@
       "missing_fields": [],
       "extra": [
         "shop_address",
+        "shop_member",
         "shop_order_goods",
         "shop_order_status_log",
         "shop_payment_flow"
@@ -109,6 +111,7 @@
       ],
       "recalled": [
         "shop_address",
+        "shop_member",
         "shop_order",
         "shop_order_goods",
         "shop_order_status_log",
@@ -121,6 +124,7 @@
       "missing_fields": [],
       "extra": [
         "shop_address",
+        "shop_member",
         "shop_order_goods",
         "shop_order_status_log",
         "shop_payment_flow"
@@ -135,10 +139,12 @@
       "recalled": [
         "shop_comment",
         "shop_coupon",
+        "shop_member",
         "shop_member_coupon",
         "shop_order",
         "shop_order_activity_relation",
         "shop_payment_refund_flow",
+        "shop_seckill_activity",
         "shop_seckill_sku"
       ],
       "missing": [],
@@ -149,9 +155,11 @@
       "extra": [
         "shop_comment",
         "shop_coupon",
+        "shop_member",
         "shop_order",
         "shop_order_activity_relation",
         "shop_payment_refund_flow",
+        "shop_seckill_activity",
         "shop_seckill_sku"
       ],
       "passed": true
@@ -164,6 +172,7 @@
       ],
       "recalled": [
         "shop_address",
+        "shop_member",
         "shop_order",
         "shop_order_activity_relation",
         "shop_order_goods",
@@ -176,6 +185,7 @@
       },
       "missing_fields": [],
       "extra": [
+        "shop_member",
         "shop_order_activity_relation",
         "shop_order_goods",
         "shop_order_status_log"
@@ -192,6 +202,7 @@
         "shop_category",
         "shop_comment",
         "shop_goods",
+        "shop_member",
         "shop_member_coupon",
         "shop_order",
         "shop_order_goods",
@@ -205,6 +216,7 @@
       "missing_fields": [],
       "extra": [
         "shop_category",
+        "shop_member",
         "shop_member_coupon",
         "shop_order",
         "shop_order_goods",
@@ -281,31 +293,28 @@
       "recalled": [
         "shop_category",
         "shop_comment",
+        "shop_goods",
         "shop_member",
         "shop_member_coupon",
         "shop_order",
         "shop_order_goods",
         "shop_payment_refund_flow"
       ],
-      "missing": [
-        "shop_goods"
-      ],
+      "missing": [],
       "ranks": {
         "shop_category": 2,
         "shop_goods": 11,
         "shop_order": 7,
         "shop_order_goods": 3
       },
-      "missing_fields": [
-        "shop_goods.category_id"
-      ],
+      "missing_fields": [],
       "extra": [
         "shop_comment",
         "shop_member",
         "shop_member_coupon",
         "shop_payment_refund_flow"
       ],
-      "passed": false
+      "passed": true
     },
     {
       "question": "退款金额最多的商品属于哪个品类",
@@ -317,30 +326,27 @@
       ],
       "recalled": [
         "shop_category",
+        "shop_goods",
         "shop_goods_product",
         "shop_member_coupon",
         "shop_order",
         "shop_order_goods",
         "shop_payment_refund_flow"
       ],
-      "missing": [
-        "shop_goods"
-      ],
+      "missing": [],
       "ranks": {
         "shop_category": 2,
         "shop_goods": 7,
         "shop_order": 6,
         "shop_order_goods": 3
       },
-      "missing_fields": [
-        "shop_goods.category_id"
-      ],
+      "missing_fields": [],
       "extra": [
         "shop_goods_product",
         "shop_member_coupon",
         "shop_payment_refund_flow"
       ],
-      "passed": false
+      "passed": true
     },
     {
       "question": "秒杀活动带来了多少销售额",
@@ -350,6 +356,7 @@
         "shop_order_goods"
       ],
       "recalled": [
+        "shop_goods",
         "shop_member_coupon",
         "shop_order",
         "shop_order_activity_relation",
@@ -365,6 +372,7 @@
       },
       "missing_fields": [],
       "extra": [
+        "shop_goods",
         "shop_member_coupon",
         "shop_seckill_activity",
         "shop_seckill_sku"
@@ -381,28 +389,25 @@
       ],
       "recalled": [
         "shop_category",
+        "shop_goods",
         "shop_member_coupon",
         "shop_order",
         "shop_order_goods",
         "shop_payment_refund_flow"
       ],
-      "missing": [
-        "shop_goods"
-      ],
+      "missing": [],
       "ranks": {
         "shop_category": 1,
         "shop_goods": 8,
         "shop_order": 5,
         "shop_order_goods": 4
       },
-      "missing_fields": [
-        "shop_goods.category_id"
-      ],
+      "missing_fields": [],
       "extra": [
         "shop_member_coupon",
         "shop_payment_refund_flow"
       ],
-      "passed": false
+      "passed": true
     }
   ]
 }

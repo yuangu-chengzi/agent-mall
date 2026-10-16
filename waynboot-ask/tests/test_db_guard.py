@@ -133,3 +133,58 @@ def test_allowed_tables_none_disables_whitelist():
     """
     db = make_db(allowed_tables=None)
     assert db.validate("SELECT * FROM any_table_at_all")
+
+
+# --------------------------------------------------------------- AST 换正则之后新增的能力
+
+
+def test_string_literal_with_dashes_is_not_mistaken_for_a_comment():
+    """**正则版本在这里是错的**：它会把字符串里的 ``--`` 当成注释，把 SQL 从中间截断。
+
+    失败方向是安全的（只会报错不会执行错），但它**误伤合法查询**——
+    模型写个带横杠的别名或文案就会被拒。换成 AST 之后 ``'-- 备注'`` 被正确识别成
+    一个字符串字面量。
+    """
+    db = make_db()
+    assert db.validate("SELECT id, '-- 备注' AS tag FROM shop_order")
+
+
+def test_table_name_inside_a_string_literal_is_not_treated_as_a_table():
+    """同样的问题换一种表现：字符串里的表名不该进白名单校验。
+
+    正则版看到 ``'sys_user'`` 会以为引用了一张越权的表，直接拒掉；
+    AST 版知道那只是个字符串。
+    """
+    db = make_db()
+    assert db.validate("SELECT 'sys_user' AS note FROM shop_order")
+
+
+def test_real_table_outside_whitelist_still_rejected_alongside_strings():
+    """反面：字符串放行不代表真表也放行——**该拦的还得拦**。
+
+    少了这条，"把字符串也放行"有可能被写成"干脆全放行"而测试照样绿。
+    """
+    with pytest.raises(SqlRejected):
+        make_db().validate("SELECT 'sys_user' AS note FROM secret_table")
+
+
+def test_executable_comment_is_rejected():
+    """MySQL 的 ``/*! ... */`` 是**会被执行的**注释，而 sqlglot 把它当普通注释——
+    AST 里看不见它。所以必须在解析之前按字面量拦掉，否则会出现
+    "校验看着通过、执行时却跑了注释里的东西"。
+
+    这一条是换 AST 时**新引入的风险**（正则版因为先剥注释，反而是安全的），
+    所以必须补上对应的测试。
+    """
+    db = make_db()
+    with pytest.raises(SqlRejected, match="可执行注释"):
+        db.validate("SELECT /*! DROP TABLE shop_order */ 1")
+    with pytest.raises(SqlRejected, match="可执行注释"):
+        db.validate("SELECT id FROM shop_order /*!50000 UNION SELECT 1 */")
+
+
+def test_ordinary_comments_are_still_allowed():
+    """普通注释没有执行风险，不该被误伤（``/*`` 后面多一个空格就退化成普通注释）。"""
+    db = make_db()
+    assert db.validate("SELECT id FROM shop_order -- 只查 id")
+    assert db.validate("/* 统计订单量 */ SELECT COUNT(*) FROM shop_order")

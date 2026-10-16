@@ -8,14 +8,25 @@
 
 三层防线（顺序即拦截顺序）：
 
-1. ``validate`` —— 静态检查：单语句、只允许 SELECT/WITH、表名必须在白名单内、
-   禁止危险函数与关键字。**不通过就直接拒绝，不执行**。
+1. ``validate`` —— **解析成 AST 再检查**：单语句、只允许 SELECT、表白名单、
+   禁止危险函数与可执行注释。不通过就直接拒绝，不执行。
 2. ``enforce_limit`` —— 兜底 LIMIT：LLM 忘写 LIMIT 时补上，避免全表返回。
-3. 连接层 —— 会话级 ``max_execution_time`` 超时熔断 + 只读事务。
+3. 连接层 —— 会话级 ``max_execution_time`` 超时熔断。
 
-> Phase 2 练习：这里的 ``validate`` 是**正则实现**，对足够复杂的 SQL 会被绕过
-> （例如注释里藏关键字）。生产做法是引入 ``sqlglot`` 解析成 AST 再校验。
-> 换实现时只需要保持 ``validate()`` 的签名不变。详见 docs/CHAPTER_MAP.md。
+## 为什么从正则换成了 sqlglot（AST）
+
+第一版是正则实现，有两个已知的洞：
+
+1. **字符串字面量会被误当成语法**：``SELECT '-- 备注' AS x`` 里的 ``--`` 被当成注释，
+   整条 SQL 被截断。失败方向是安全的（只会报错），但它**误伤合法查询**。
+2. **正则是文本匹配，不是解析器**：注释里藏关键字、改写大小写、加多余空格……
+   理论上都能绕。
+
+换成 AST 之后这两条都消失了：``'-- 备注'`` 被正确识别为一个字符串字面量，
+而"这是什么节点"取代了"文本里有没有这个词"——**判断依据从字面变成了结构**。
+
+> 代价：多一个依赖，而且解析失败时的报错不如原来直白。
+> 换来的是"能说清楚为什么安全"，而不只是"看起来拦住了"。
 """
 
 from __future__ import annotations
@@ -26,32 +37,28 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pymysql
+import sqlglot
 from pymysql.cursors import DictCursor
+from sqlglot import exp
 
-# 危险关键字：出现即拒绝。宁可误伤（比如字段名里带 delete），也不能放过。
-# 注意用 \b 边界，避免 "created_time" 里的 create 被误判。
-FORBIDDEN_KEYWORDS = (
-    "insert", "update", "delete", "drop", "alter", "truncate", "create",
-    "replace", "grant", "revoke", "rename", "call", "exec", "execute",
-    "load_file", "outfile", "dumpfile", "handler", "lock", "unlock",
-    "commit", "rollback", "savepoint", "set", "use", "merge", "prepare",
-    "sleep", "benchmark", "information_schema", "mysql", "performance_schema",
-    "sys",
-)
+# 危险函数：按**函数名**拦，不是按关键字。AST 里 COUNT() / SUM() 这类是具名节点，
+# 而 SLEEP() / LOAD_FILE() 这种 MySQL 内置但 sqlglot 没有专门建模的会落到
+# ``exp.Anonymous``，它的 ``sql_name()`` 统一是 "ANONYMOUS"，**真名在 ``.this`` 里**。
+# 这个坑不探一下是写不对的。
+FORBIDDEN_FUNCTIONS = frozenset({
+    "sleep", "benchmark", "load_file", "get_lock", "release_lock",
+    "sys_exec", "sys_eval", "master_pos_wait",
+})
 
-_FORBIDDEN_RE = re.compile(r"\b(" + "|".join(FORBIDDEN_KEYWORDS) + r")\b", re.IGNORECASE)
-# SELECT 里合法的表名位置：FROM / JOIN 之后
-_TABLE_RE = re.compile(
-    r"\b(?:from|join)\s+`?([a-z_][a-z0-9_]*)`?",
-    re.IGNORECASE,
-)
+# MySQL 的**可执行注释**：``/*! ... */`` 里的内容是会被执行的。
+# 它只有这一种写法（``/*`` 后必须紧跟 ``!``），多一个空格就退化成普通注释，
+# 所以检查这个字面量是完备的。
+#
+# 为什么单独拎出来：sqlglot 把 ``/*! ... */`` 当普通注释，**不会**在 AST 里体现出来；
+# 如果不拦，就会出现"校验看着通过了，执行时却跑了注释里的东西"。
+EXECUTABLE_COMMENT = "/*!"
+
 _LIMIT_RE = re.compile(r"\blimit\s+\d+", re.IGNORECASE)
-_COMMENT_RE = re.compile(r"(--[^\n]*|/\*.*?\*/)", re.DOTALL)
-# CTE 名：``WITH t AS (`` 或续接的 ``, t2 AS (``。
-# 不处理这个的话，``WITH t AS (SELECT ...) SELECT * FROM t`` 会因为 "t 不在白名单里" 被拒——
-# 而 t 根本不是表，是这条语句自己定义的临时结果集。提示词里明确允许写 WITH，
-# 守卫却把它拦下来，属于自相矛盾。这个洞是写测试时才发现的。
-_CTE_RE = re.compile(r"(?:\bwith\b|,)\s*`?([a-z_][a-z0-9_]*)`?\s+as\s*\(", re.IGNORECASE)
 
 
 class SqlRejected(Exception):
@@ -115,27 +122,61 @@ class ReadOnlyDB:
             conn.close()
 
     def validate(self, sql: str) -> str:
-        """静态检查。通过返回规范化后的 SQL，不通过抛 ``SqlRejected``。"""
-        cleaned = _COMMENT_RE.sub(" ", sql).strip().rstrip(";").strip()
+        """解析成 AST 后检查。通过返回原 SQL（已 strip），不通过抛 ``SqlRejected``。
+
+        返回**原 SQL** 而不是从 AST 重新生成的版本：模型写的就是它要执行的，
+        中间不该再插一层"我以为等价"的重写。加 LIMIT 那步也仍是文本追加。
+
+        （注释原样留着——普通注释在 MySQL 里本来就是注释，没有执行风险；
+        有执行风险的 ``/*!`` 已经在下面被显式拒绝。）
+        """
+        cleaned = (sql or "").strip()
         if not cleaned:
             raise SqlRejected("SQL 是空的")
-        if ";" in cleaned:
-            raise SqlRejected("只允许单条语句，不能出现分号")
 
-        first_word = cleaned.split(None, 1)[0].lower()
-        if first_word not in ("select", "with"):
-            raise SqlRejected(f"只允许查询语句（SELECT / WITH），收到的是 {first_word.upper()}")
+        # MySQL 可执行注释必须在解析之前拦：sqlglot 把它当普通注释，
+        # AST 里**看不见**它，放过去就等于"校验通过、执行时跑了注释里的东西"。
+        if EXECUTABLE_COMMENT in cleaned:
+            raise SqlRejected("不允许 MySQL 可执行注释（/*! ... */）")
 
-        hit = _FORBIDDEN_RE.search(cleaned)
-        if hit:
-            raise SqlRejected(f"SQL 里出现了禁止的关键字：{hit.group(0).upper()}")
+        try:
+            statements = [s for s in sqlglot.parse(cleaned, read="mysql") if s is not None]
+        except sqlglot.errors.ParseError as exc:
+            # 解析不了的一律拒绝。**顺带挡住了一些原本要单独判的写法**：
+            # 比如 `SELECT ... INTO OUTFILE '/tmp/x'`，sqlglot 直接报 ParseError。
+            raise SqlRejected(f"SQL 解析失败：{str(exc)[:120]}") from exc
+
+        if not statements:
+            raise SqlRejected("SQL 是空的")
+        if len(statements) > 1:
+            raise SqlRejected(f"只允许单条语句，解析出 {len(statements)} 条")
+
+        statement = statements[0]
+        if not isinstance(statement, (exp.Select, exp.Union)):
+            # 这一条取代了原来"第一个词必须是 SELECT"的文本判断：
+            # 现在看的是**解析出来的节点类型**，`UPDATE`/`DROP`/`INSERT` 各有自己的节点，
+            # 无论怎么写、加多少空格注释都改变不了它是什么。
+            raise SqlRejected(
+                f"只允许查询语句（SELECT），解析出的是 {type(statement).__name__.upper()}"
+            )
+
+        for func in statement.find_all(exp.Func):
+            # 具名函数（Count/Sum…）有正经的 sql_name()；MySQL 内置但 sqlglot 没建模的
+            # （SLEEP/LOAD_FILE…）会落到 Anonymous，sql_name() 统一是 "ANONYMOUS"，
+            # **真名在 .this 里**。
+            name = func.sql_name() if func.sql_name() != "ANONYMOUS" else str(func.this)
+            if name.lower() in FORBIDDEN_FUNCTIONS:
+                raise SqlRejected(f"SQL 里出现了禁止的函数：{name.upper()}")
+
+        if statement.find(exp.Into):
+            raise SqlRejected("不允许 SELECT ... INTO")
 
         if self._allowed_tables is not None:
-            used = {m.group(1).lower() for m in _TABLE_RE.finditer(cleaned)}
-            # CTE 名不算表名：它们是这条语句自己定义的。放行是安全的——
-            # 就算有人把 CTE 起名叫 sys_user，那也只是引用了他自己定义的结果集，
-            # 真正的 mysql / information_schema 早已被关键字规则拦在外面。
-            cte_names = {m.group(1).lower() for m in _CTE_RE.finditer(cleaned)}
+            # CTE 名不算表名：它们是这条语句自己定义的。
+            # （AST 里 CTE 引用同样会被解析成 exp.Table，所以这一步仍然不能省，
+            #  只是现在拿名字的方式从正则改成了 cte.alias。）
+            cte_names = {c.alias.lower() for c in statement.find_all(exp.CTE) if c.alias}
+            used = {t.name.lower() for t in statement.find_all(exp.Table) if t.name}
             unknown = used - self._allowed_tables - cte_names
             if unknown:
                 # **报错信息里带完整白名单**是有意的：这句话会原样回给模型让它改，
@@ -147,7 +188,7 @@ class ReadOnlyDB:
                     + "。可用的表只有这些："
                     + "、".join(sorted(self._allowed_tables))
                 )
-            if not used:
+            if not used - cte_names:
                 raise SqlRejected("没能识别出任何表名，拒绝执行")
 
         return cleaned

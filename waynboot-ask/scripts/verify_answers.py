@@ -196,7 +196,20 @@ def main() -> int:
         rows = state.get("rows") or []
 
         print(f"\n【{check.name}】{check.question}")
-        print(f"   答: {(state.get('answer') or '').splitlines()[0][:100]}")
+        # 反问（needs_clarification）时 answer 是空的，图直接 END。
+        # 这是**正常分支**（提示词明确要求"缺必要限定条件就反问"），
+        # 但对**固定验收**来说它是失败——同一个问题两次给出不同形态的结果，
+        # 说明问法本身有歧义，应该把问题改清楚，而不是让它碰运气。
+        # 原来这里直接 `state["answer"].splitlines()[0]`，遇到反问就 IndexError 崩掉，
+        # 看起来像"代码坏了"，其实是"这题没问清楚"。
+        if state.get("needs_clarification"):
+            print(f"   🤔 反问了：{state['needs_clarification'][:90]}")
+            print("   ❌ 不通过 — 固定验收的问题必须无歧义（把时间范围等限定条件写进问题里）")
+            failed += 1
+            continue
+
+        answer = (state.get("answer") or "").strip()
+        print(f"   答: {answer.splitlines()[0][:100] if answer else '(空)'}")
         if args.verbose and state.get("sql"):
             print(f"   SQL: {state['sql']}")
 
