@@ -26,6 +26,11 @@ import { JSDOM } from "jsdom";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = resolve(HERE, "../../app/static");
+// 问数服务（waynboot-ask）是姊妹项目，前端在它自己的 static 下。
+// **刻意复用这一套 jsdom**（而不是让那个服务再装一份 node_modules）：
+// 两个页面的检查都得跑 jsdom、都得比对版心宽度，装两套只会让两边慢慢漂开。
+// 目录之间是 `..` 关系，仓库里它们是平级的。
+const ASK_STATIC_DIR = resolve(HERE, "../../../waynboot-ask/app/static");
 
 /* ------------------------------------------------------------------ *
  * 1. 造一个浏览器环境
@@ -596,6 +601,109 @@ await new Promise((r) => setTimeout(r, 50));
 check("go() 切回 /home 生效", rendered === "/home");
 
 check("整个渲染过程没有未捕获异常", true);
+
+/* ------------------------------------------------------------------ *
+ * 问数页（waynboot-ask）
+ * ------------------------------------------------------------------ */
+
+console.log("\n===== 问数页：版心一致 + 流式渲染 =====");
+{
+  // 这条和客服页那条是同一个不变量：**三个页面的版心宽度必须一样**。
+  // 客服页曾经自己用 860px，用户一眼看出"这不是同一个产品"。
+  const cssVar = (file, name) => {
+    const m = readFileSync(file, "utf8").match(new RegExp(`--${name}:\\s*([^;]+);`));
+    return m && m[1].trim();
+  };
+  const askMaxw = cssVar(resolve(ASK_STATIC_DIR, "css/ask.css"), "maxw");
+  const mallMaxw = cssVar(resolve(STATIC_DIR, "css/base.css"), "maxw");
+  check("问数页与商城页版心宽度一致", Boolean(askMaxw) && askMaxw === mallMaxw,
+    `问数=${askMaxw ?? "(未定义)"} 商城=${mallMaxw}`);
+
+  const html = readFileSync(resolve(ASK_STATIC_DIR, "ask.html"), "utf8");
+  const js = readFileSync(resolve(ASK_STATIC_DIR, "js/ask.js"), "utf8");
+
+  // jsdom 不跑 <script type="module">，所以把模块源码里的 import 去掉后手动执行。
+  // 这个页面只依赖全局的 fetch / DOM，没有真正需要 import 的东西。
+  const dom = new JSDOM(html, {
+    url: "http://localhost:8400/",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+    beforeParse(win) {
+      win.fetch = async (url, opts) => {
+        const u = String(url);
+        if (u.includes("/api/health")) {
+          return { ok: true, json: async () => ({ status: "ok", degraded: [] }) };
+        }
+        if (u.includes("/api/ask/stream")) {
+          // 造一段最小 SSE：两条进度 + 两个 token + 一条 done
+          const frames = [
+            'event: step\ndata: {"node":"recall","label":"正在召回相关的表和指标…"}\n\n',
+            'event: step\ndata: {"node":"generate","label":"正在生成 SQL…"}\n\n',
+            'event: token\ndata: {"text":"上个月销售额"}\n\n',
+            'event: token\ndata: {"text":"是 100 元。"}\n\n',
+            'event: done\ndata: ' + JSON.stringify({
+              question: "上个月销售额是多少",
+              answer: "上个月销售额是 100 元。",
+              sql: "SELECT SUM(actual_price) FROM shop_order LIMIT 200",
+              explanation: "按成交总额口径",
+              needs_clarification: null,
+              columns: ["gmv"], rows: [{ gmv: 100 }], row_count: 1,
+              recall: { tables: ["shop_order"], metrics: ["gmv"], metric_names: ["成交总额"], recall_notes: [] },
+              notes: [], attempts: 1, elapsed_ms: 1234,
+            }) + "\n\n",
+          ];
+          let i = 0;
+          return {
+            ok: true, status: 200,
+            body: {
+              getReader: () => ({
+                read: async () => (i < frames.length
+                  ? { done: false, value: new TextEncoder().encode(frames[i++]) }
+                  : { done: true, value: undefined }),
+              }),
+            },
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
+    },
+  });
+  const doc = dom.window.document;
+  const win = dom.window;
+
+  // 页面里写的是 `import ...`（模块），jsdom 不执行；去掉后手动 eval。
+  const executable = js.replace(/^import .*$/gm, "");
+  win.eval(executable);
+  await new Promise((r) => setTimeout(r, 20));
+
+  check("示例问题渲染出来了", doc.querySelectorAll("#quick button").length >= 5,
+    `${doc.querySelectorAll("#quick button").length} 个`);
+  check("初始提示说明了结果里会附 SQL", doc.getElementById("turns").textContent.includes("执行的 SQL"));
+  check("依赖状态探针已填充", doc.getElementById("health").textContent !== "检查中…",
+    doc.getElementById("health").textContent);
+
+  // 点一个示例问题，走完整的流式渲染
+  doc.querySelector("#quick button").click();
+  await new Promise((r) => setTimeout(r, 40));
+
+  check("进度条按节点渲染", doc.querySelectorAll(".steps .s").length >= 2,
+    `${doc.querySelectorAll(".steps .s").length} 条`);
+  // 关键：**必须有 done 覆盖过的痕迹**——只有 done 里带回的 sql/召回才会生成面板。
+  // 少了这条，"只渲染 token 不处理 done"也能让气泡有文字，测试却照样绿。
+  check("SQL 面板由 done 事件渲染（不是流出来的文本）",
+    doc.getElementById("turns").textContent.includes("执行的 SQL") &&
+    doc.getElementById("turns").textContent.includes("SELECT SUM(actual_price)"));
+  check("召回面板列出表和指标",
+    doc.getElementById("turns").textContent.includes("shop_order") &&
+    doc.getElementById("turns").textContent.includes("成交总额"));
+  check("结果表格渲染出数值", doc.querySelector("#turns table td")?.textContent === "100",
+    doc.querySelector("#turns table td")?.textContent);
+  check("气泡里是 done 里那份权威答案",
+    [...doc.querySelectorAll(".turn.bot .bubble")].pop()?.textContent === "上个月销售额是 100 元。",
+    [...doc.querySelectorAll(".turn.bot .bubble")].pop()?.textContent);
+
+  dom.window.close();
+}
 
 /* ------------------------------------------------------------------ */
 

@@ -1,0 +1,112 @@
+/* ==========================================================================
+   ask.css —— 电商问数页
+
+   设计令牌与版心宽度**与商城页 / 客服页完全一致**（base.css 与 chat.css 的 --maxw 都是 560px）。
+   这不是为了好看，是踩过坑：客服页曾经自己用的是 860px，同一张卡片在两个页面里
+   看着完全不是一个东西，用户一眼就看出"这不是同一个产品"。
+   前端检查里有一条断言专门锁"两个 CSS 的 --maxw 必须相等"。
+   ========================================================================== */
+
+:root {
+  --bg: #f6f7f9; --panel: #fff; --line: #ecedf1; --text: #1b1f24;
+  --muted: #8e949f; --brand: #2f6fed; --warn: #c47f17; --warn-bg: #fff8e6;
+  --ok: #12a150; --danger: #e5484d;
+  --maxw: 560px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text);
+  height: 100vh; display: flex; flex-direction: column;
+}
+@media (min-width: 620px) { body { background: #eceef1; } }
+
+body > #app {
+  width: 100%; max-width: var(--maxw);
+  margin: 0 auto; background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+  display: flex; flex-direction: column; height: 100%;
+}
+
+header {
+  background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+header h1 { font-size: 15px; margin: 0; }
+header .spacer { flex: 1; }
+.chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line);
+        border-radius: 999px; padding: 1px 10px; }
+.chip.ok { color: var(--ok); border-color: #bfe3cd; background: #f2fbf5; }
+.chip.bad { color: var(--danger); border-color: #f3c9cb; background: #fdf3f3; }
+
+main { flex: 1; overflow-y: auto; padding: 16px; }
+.wrap { display: flex; flex-direction: column; }
+
+/* ------------------------------ 对话 ------------------------------ */
+
+.turn { display: flex; margin-bottom: 12px; }
+.turn.user { justify-content: flex-end; }
+.bubble { max-width: 84%; padding: 10px 13px; border-radius: 12px; white-space: pre-wrap;
+          word-break: break-word; }
+.turn.user .bubble { background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+.turn.bot .bubble { background: var(--panel); border: 1px solid var(--line);
+                    border-bottom-left-radius: 4px; }
+/* 反问和降级要一眼看得出"这不是正常答案" */
+.turn.bot .bubble.ask { background: var(--warn-bg); border-color: #f0d9a8; }
+.turn.bot .bubble.err { background: #fdf3f3; border-color: #f3c9cb; }
+
+/* 进度条：一行一个小圆点 + 当前在做什么 */
+.steps { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px;
+         font-size: 12px; color: var(--muted); }
+.steps .s::before { content: "○ "; }
+.steps .s.done::before { content: "● "; color: var(--ok); }
+
+/* ------------------------------ 结果卡片 ------------------------------ */
+
+.panel { max-width: 100%; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+.panel > summary { padding: 9px 12px; font-size: 13px; cursor: pointer; list-style: none;
+                   display: flex; align-items: center; gap: 6px; }
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::before { content: "▸"; color: var(--muted); font-size: 11px; }
+.panel[open] > summary::before { content: "▾"; }
+.panel > summary .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+.panel .body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+
+pre { background: #0d1117; color: #c9d1d9; padding: 10px; border-radius: 8px;
+      overflow-x: auto; font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 10px; }
+th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left;
+         white-space: nowrap; }
+th { background: #f6f8fa; font-weight: 600; }
+.tscroll { overflow-x: auto; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tags span { font-size: 12px; background: #eef2ff; color: #4338ca;
+             border-radius: 6px; padding: 2px 8px; }
+.note { font-size: 12px; color: var(--warn); margin-top: 8px; }
+.meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+.hint { color: var(--muted); font-size: 13px; line-height: 1.9; }
+.hint b { color: var(--text); }
+
+/* ------------------------------ 输入区 ------------------------------ */
+
+#quick { background: var(--panel); border-top: 1px solid var(--line);
+         padding: 8px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+#quick button { font: inherit; font-size: 12px; padding: 5px 11px; cursor: pointer;
+                border: 1px solid var(--line); background: var(--panel);
+                border-radius: 999px; color: var(--text); }
+#quick button:hover { border-color: var(--brand); color: var(--brand); }
+
+footer { background: var(--panel); border-top: 1px solid var(--line); padding: 12px; }
+#composer { display: flex; gap: 10px; align-items: flex-end; }
+#composer textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px;
+                     padding: 11px 12px; border: 1px solid var(--line);
+                     border-radius: 10px; font: inherit; }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff;
+                 border-radius: 8px; padding: 11px 18px; font: inherit; cursor: pointer; }
+button.primary:disabled { opacity: .5; cursor: not-allowed; }
+#state { font-size: 12px; color: var(--muted); margin-top: 8px; }
