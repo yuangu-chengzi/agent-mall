@@ -1,0 +1,1994 @@
+[
+  {
+    "name": "shop_order",
+    "comment": "订单表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键",
+        "default": null
+      },
+      {
+        "name": "user_id",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "用户表的用户ID",
+        "default": null
+      },
+      {
+        "name": "order_sn",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "订单编号",
+        "default": null
+      },
+      {
+        "name": "order_status",
+        "type": "smallint",
+        "nullable": false,
+        "key": "",
+        "comment": "订单状态,101 订单生成，未支付；102，下单未支付用户取消；103，下单未支付超期系统自动取消；\r\n201 支付完成，商家未发货；202，订单生产，已付款未发货，用户申请退款；203，管理员执行退款操作，确认退款成功；\r\n301 商家发货，用户未确认；\r\n401 用户确认收货，订单结束； 402 用户没有确认收货，但是快递反馈已收货后，超过一定时间，系统自动确认收货，订单结束。",
+        "default": null
+      },
+      {
+        "name": "aftersale_status",
+        "type": "smallint",
+        "nullable": true,
+        "key": "",
+        "comment": "售后状态，0是可申请，1是用户已申请，2是管理员审核通过，3是管理员退款成功，4是管理员审核拒绝，5是用户已取消",
+        "default": "0"
+      },
+      {
+        "name": "consignee",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "收货人名称",
+        "default": null
+      },
+      {
+        "name": "mobile",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "收货人手机号",
+        "default": null
+      },
+      {
+        "name": "address",
+        "type": "varchar(127)",
+        "nullable": false,
+        "key": "",
+        "comment": "收货具体地址",
+        "default": null
+      },
+      {
+        "name": "message",
+        "type": "varchar(512)",
+        "nullable": false,
+        "key": "",
+        "comment": "用户订单留言",
+        "default": ""
+      },
+      {
+        "name": "goods_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品总费用",
+        "default": null
+      },
+      {
+        "name": "freight_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "配送费用",
+        "default": null
+      },
+      {
+        "name": "coupon_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠券减免",
+        "default": null
+      },
+      {
+        "name": "order_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "订单费用 goods_price + freight_price - coupon_price",
+        "default": null
+      },
+      {
+        "name": "actual_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "实付费用",
+        "default": null
+      },
+      {
+        "name": "pay_id",
+        "type": "varchar(63)",
+        "nullable": true,
+        "key": "",
+        "comment": "微信付款编号",
+        "default": null
+      },
+      {
+        "name": "pay_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "微信付款时间",
+        "default": null
+      },
+      {
+        "name": "pay_type",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "支付方式 1微信 2支付宝",
+        "default": null
+      },
+      {
+        "name": "ship_sn",
+        "type": "varchar(63)",
+        "nullable": true,
+        "key": "",
+        "comment": "发货编号",
+        "default": null
+      },
+      {
+        "name": "ship_channel",
+        "type": "varchar(63)",
+        "nullable": true,
+        "key": "",
+        "comment": "发货快递公司",
+        "default": null
+      },
+      {
+        "name": "ship_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "发货开始时间",
+        "default": null
+      },
+      {
+        "name": "refund_status",
+        "type": "tinyint",
+        "nullable": true,
+        "key": "",
+        "comment": "退款状态 0未退款 1申请退款 2退款成功 3退款失败",
+        "default": null
+      },
+      {
+        "name": "refund_amount",
+        "type": "decimal(10,2)",
+        "nullable": true,
+        "key": "",
+        "comment": "实际退款金额，（有可能退款金额小于实际支付金额）",
+        "default": "0.00"
+      },
+      {
+        "name": "refund_type",
+        "type": "varchar(63)",
+        "nullable": true,
+        "key": "",
+        "comment": "退款方式",
+        "default": null
+      },
+      {
+        "name": "refund_content",
+        "type": "varchar(2000)",
+        "nullable": true,
+        "key": "",
+        "comment": "退款备注",
+        "default": null
+      },
+      {
+        "name": "refund_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "退款时间",
+        "default": null
+      },
+      {
+        "name": "confirm_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "用户确认收货时间",
+        "default": null
+      },
+      {
+        "name": "comments",
+        "type": "smallint",
+        "nullable": true,
+        "key": "",
+        "comment": "待评价订单商品数量",
+        "default": "0"
+      },
+      {
+        "name": "order_end_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "订单关闭时间",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 5
+  },
+  {
+    "name": "shop_order_goods",
+    "comment": "订单商品表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单表的订单ID",
+        "default": "0"
+      },
+      {
+        "name": "goods_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "商品表的商品ID",
+        "default": "0"
+      },
+      {
+        "name": "goods_name",
+        "type": "varchar(127)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品名称",
+        "default": ""
+      },
+      {
+        "name": "goods_sn",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品编号",
+        "default": ""
+      },
+      {
+        "name": "product_id",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品表的货品ID",
+        "default": "0"
+      },
+      {
+        "name": "number",
+        "type": "smallint",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品的购买数量",
+        "default": "0"
+      },
+      {
+        "name": "price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品的售价",
+        "default": "0.00"
+      },
+      {
+        "name": "specifications",
+        "type": "varchar(1023)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品的规格列表",
+        "default": null
+      },
+      {
+        "name": "pic_url",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品图片或者商品图片",
+        "default": ""
+      },
+      {
+        "name": "comment",
+        "type": "int",
+        "nullable": true,
+        "key": "",
+        "comment": "订单商品评论，如果是-1，则超期不能评价；如果是0，则可以评价；如果其他值，则是comment表里面的评论ID。",
+        "default": "0"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 5
+  },
+  {
+    "name": "shop_order_status_log",
+    "comment": "订单状态流转日志表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "bigint",
+        "nullable": true,
+        "key": "MUL",
+        "comment": "订单ID",
+        "default": null
+      },
+      {
+        "name": "order_sn",
+        "type": "varchar(64)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单号",
+        "default": null
+      },
+      {
+        "name": "source_status",
+        "type": "smallint",
+        "nullable": true,
+        "key": "",
+        "comment": "来源状态",
+        "default": null
+      },
+      {
+        "name": "target_status",
+        "type": "smallint",
+        "nullable": false,
+        "key": "",
+        "comment": "目标状态",
+        "default": null
+      },
+      {
+        "name": "change_type",
+        "type": "varchar(32)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "状态变更类型",
+        "default": null
+      },
+      {
+        "name": "operator_type",
+        "type": "varchar(32)",
+        "nullable": false,
+        "key": "",
+        "comment": "操作者类型",
+        "default": null
+      },
+      {
+        "name": "operator_id",
+        "type": "varchar(64)",
+        "nullable": true,
+        "key": "",
+        "comment": "操作者ID或渠道标识",
+        "default": null
+      },
+      {
+        "name": "success",
+        "type": "tinyint(1)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "是否成功",
+        "default": "1"
+      },
+      {
+        "name": "fail_reason",
+        "type": "varchar(512)",
+        "nullable": true,
+        "key": "",
+        "comment": "失败原因",
+        "default": null
+      },
+      {
+        "name": "remark",
+        "type": "varchar(512)",
+        "nullable": true,
+        "key": "",
+        "comment": "备注",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": "CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": "CURRENT_TIMESTAMP"
+      }
+    ],
+    "row_count": 2
+  },
+  {
+    "name": "shop_payment_flow",
+    "comment": "支付流水表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键 ID",
+        "default": null
+      },
+      {
+        "name": "flow_key",
+        "type": "varchar(128)",
+        "nullable": false,
+        "key": "UNI",
+        "comment": "支付流水幂等键，格式为 payChannel:payId",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "订单 ID",
+        "default": null
+      },
+      {
+        "name": "order_sn",
+        "type": "varchar(64)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单号",
+        "default": null
+      },
+      {
+        "name": "pay_id",
+        "type": "varchar(128)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "第三方支付流水号",
+        "default": null
+      },
+      {
+        "name": "pay_channel",
+        "type": "varchar(32)",
+        "nullable": false,
+        "key": "",
+        "comment": "支付回调渠道编码",
+        "default": null
+      },
+      {
+        "name": "pay_amount",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "支付金额",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "支付流水状态：1 支付成功",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      }
+    ],
+    "row_count": 0
+  },
+  {
+    "name": "shop_payment_refund_flow",
+    "comment": "支付退款流水表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键 ID",
+        "default": null
+      },
+      {
+        "name": "refund_key",
+        "type": "varchar(128)",
+        "nullable": false,
+        "key": "UNI",
+        "comment": "退款流水幂等键",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "bigint",
+        "nullable": true,
+        "key": "",
+        "comment": "订单 ID",
+        "default": null
+      },
+      {
+        "name": "order_sn",
+        "type": "varchar(64)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单号",
+        "default": null
+      },
+      {
+        "name": "refund_id",
+        "type": "varchar(128)",
+        "nullable": false,
+        "key": "",
+        "comment": "第三方退款流水号",
+        "default": null
+      },
+      {
+        "name": "refund_channel",
+        "type": "varchar(32)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "退款渠道编码",
+        "default": null
+      },
+      {
+        "name": "refund_amount",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "退款金额",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "退款状态",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      }
+    ],
+    "row_count": 0
+  },
+  {
+    "name": "shop_order_activity_relation",
+    "comment": "订单活动关联表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键 ID",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单 ID",
+        "default": null
+      },
+      {
+        "name": "order_sn",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "订单编号",
+        "default": null
+      },
+      {
+        "name": "order_goods_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "UNI",
+        "comment": "订单商品 ID",
+        "default": null
+      },
+      {
+        "name": "user_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "用户 ID",
+        "default": null
+      },
+      {
+        "name": "activity_type",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "活动类型：1 秒杀",
+        "default": null
+      },
+      {
+        "name": "activity_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "活动 ID",
+        "default": null
+      },
+      {
+        "name": "activity_sku_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "活动 SKU ID",
+        "default": null
+      },
+      {
+        "name": "goods_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "商品 ID",
+        "default": null
+      },
+      {
+        "name": "product_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "商品 SKU ID",
+        "default": null
+      },
+      {
+        "name": "activity_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "活动成交单价",
+        "default": null
+      },
+      {
+        "name": "number",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "购买数量",
+        "default": null
+      },
+      {
+        "name": "inventory_status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "活动库存状态：0 已冻结，1 已确认，2 已释放",
+        "default": "0"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": false,
+        "key": "",
+        "comment": "删除标志：0 存在，1 删除",
+        "default": "0"
+      }
+    ],
+    "row_count": 0
+  },
+  {
+    "name": "shop_goods",
+    "comment": "商品基本信息表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "goods_sn",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "商品编号",
+        "default": ""
+      },
+      {
+        "name": "name",
+        "type": "varchar(127)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品名称",
+        "default": ""
+      },
+      {
+        "name": "category_id",
+        "type": "int",
+        "nullable": true,
+        "key": "MUL",
+        "comment": "商品所属类目ID",
+        "default": "0"
+      },
+      {
+        "name": "brand_id",
+        "type": "int",
+        "nullable": true,
+        "key": "MUL",
+        "comment": "",
+        "default": "0"
+      },
+      {
+        "name": "gallery",
+        "type": "varchar(1023)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品宣传图片列表，采用JSON数组格式",
+        "default": null
+      },
+      {
+        "name": "keywords",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品关键字，采用逗号间隔",
+        "default": ""
+      },
+      {
+        "name": "brief",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品简介",
+        "default": ""
+      },
+      {
+        "name": "is_on_sale",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "MUL",
+        "comment": "是否上架（0代表为上架 1代表上架）",
+        "default": "1"
+      },
+      {
+        "name": "sort",
+        "type": "int",
+        "nullable": true,
+        "key": "MUL",
+        "comment": "排序",
+        "default": "100"
+      },
+      {
+        "name": "pic_url",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品页面商品图片",
+        "default": null
+      },
+      {
+        "name": "share_url",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品分享海报",
+        "default": null
+      },
+      {
+        "name": "is_new",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "是否新品首发，如果设置则可以在新品首发页面展示",
+        "default": "0"
+      },
+      {
+        "name": "is_hot",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "是否人气推荐，如果设置则可以在人气推荐页面展示",
+        "default": "0"
+      },
+      {
+        "name": "unit",
+        "type": "varchar(31)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品单位，例如件、盒",
+        "default": "’件‘"
+      },
+      {
+        "name": "counter_price",
+        "type": "decimal(10,2)",
+        "nullable": true,
+        "key": "",
+        "comment": "专柜价格",
+        "default": "0.00"
+      },
+      {
+        "name": "retail_price",
+        "type": "decimal(10,2)",
+        "nullable": true,
+        "key": "",
+        "comment": "零售价格",
+        "default": "100000.00"
+      },
+      {
+        "name": "actual_sales",
+        "type": "int",
+        "nullable": true,
+        "key": "",
+        "comment": "实际销量",
+        "default": "0"
+      },
+      {
+        "name": "virtual_sales",
+        "type": "int",
+        "nullable": true,
+        "key": "",
+        "comment": "虚拟销量",
+        "default": "0"
+      },
+      {
+        "name": "detail",
+        "type": "text",
+        "nullable": true,
+        "key": "",
+        "comment": "商品详细介绍，是富文本格式",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 246
+  },
+  {
+    "name": "shop_goods_product",
+    "comment": "商品 SKU 表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "goods_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "商品表的商品ID",
+        "default": "0"
+      },
+      {
+        "name": "specifications",
+        "type": "varchar(1023)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品规格值列表，采用JSON数组格式",
+        "default": null
+      },
+      {
+        "name": "price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品价格",
+        "default": "0.00"
+      },
+      {
+        "name": "number",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "商品货品数量",
+        "default": "0"
+      },
+      {
+        "name": "locked_stock",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "冻结库存数量",
+        "default": "0"
+      },
+      {
+        "name": "default_selected",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "是否默认选中（0未选中 1选中）",
+        "default": "0"
+      },
+      {
+        "name": "version",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "乐观锁版本号（商品编辑用，下单扣减不参与）",
+        "default": "0"
+      },
+      {
+        "name": "url",
+        "type": "varchar(125)",
+        "nullable": true,
+        "key": "",
+        "comment": "商品货品图片",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 299
+  },
+  {
+    "name": "shop_category",
+    "comment": "类目表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "类目名称",
+        "default": ""
+      },
+      {
+        "name": "keywords",
+        "type": "varchar(1023)",
+        "nullable": false,
+        "key": "",
+        "comment": "类目关键字，以JSON数组格式",
+        "default": ""
+      },
+      {
+        "name": "remark",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "类目广告语介绍",
+        "default": ""
+      },
+      {
+        "name": "pid",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "父类目ID",
+        "default": "0"
+      },
+      {
+        "name": "icon_url",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "类目图标",
+        "default": ""
+      },
+      {
+        "name": "pic_url",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "类目图片",
+        "default": ""
+      },
+      {
+        "name": "level",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "级别（一级 L1 二级 L2）",
+        "default": "L1"
+      },
+      {
+        "name": "sort",
+        "type": "int",
+        "nullable": true,
+        "key": "",
+        "comment": "排序",
+        "default": "50"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 92
+  },
+  {
+    "name": "shop_member",
+    "comment": "用户表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "password",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "用户密码",
+        "default": ""
+      },
+      {
+        "name": "gender",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "性别：0 未知， 1男， 2 女",
+        "default": "0"
+      },
+      {
+        "name": "birthday",
+        "type": "date",
+        "nullable": true,
+        "key": "",
+        "comment": "生日",
+        "default": null
+      },
+      {
+        "name": "email",
+        "type": "varchar(50)",
+        "nullable": true,
+        "key": "",
+        "comment": "邮箱",
+        "default": null
+      },
+      {
+        "name": "last_login_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "最近一次登录时间",
+        "default": null
+      },
+      {
+        "name": "last_login_ip",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "最近一次登录IP地址",
+        "default": ""
+      },
+      {
+        "name": "user_level",
+        "type": "tinyint",
+        "nullable": true,
+        "key": "",
+        "comment": "0 普通用户，1 VIP用户，2 高级VIP用户",
+        "default": "0"
+      },
+      {
+        "name": "nickname",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "用户昵称或网络名称",
+        "default": ""
+      },
+      {
+        "name": "mobile",
+        "type": "varchar(20)",
+        "nullable": false,
+        "key": "UNI",
+        "comment": "用户手机号码",
+        "default": ""
+      },
+      {
+        "name": "avatar",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "用户头像图片",
+        "default": ""
+      },
+      {
+        "name": "weixin_openid",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "微信登录openid",
+        "default": ""
+      },
+      {
+        "name": "session_key",
+        "type": "varchar(100)",
+        "nullable": false,
+        "key": "",
+        "comment": "微信登录会话KEY",
+        "default": ""
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "0 可用, 1 禁用, 2 注销",
+        "default": "0"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 2
+  },
+  {
+    "name": "shop_address",
+    "comment": "收货地址表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "收货人名称",
+        "default": ""
+      },
+      {
+        "name": "member_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "用户表的用户ID",
+        "default": "0"
+      },
+      {
+        "name": "province",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "省",
+        "default": null
+      },
+      {
+        "name": "city",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "市",
+        "default": null
+      },
+      {
+        "name": "county",
+        "type": "varchar(63)",
+        "nullable": false,
+        "key": "",
+        "comment": "区县",
+        "default": null
+      },
+      {
+        "name": "address_detail",
+        "type": "varchar(127)",
+        "nullable": false,
+        "key": "",
+        "comment": "详细收货地址",
+        "default": ""
+      },
+      {
+        "name": "area_code",
+        "type": "char(6)",
+        "nullable": true,
+        "key": "",
+        "comment": "地区编码",
+        "default": null
+      },
+      {
+        "name": "postal_code",
+        "type": "char(6)",
+        "nullable": true,
+        "key": "",
+        "comment": "邮政编码",
+        "default": null
+      },
+      {
+        "name": "tel",
+        "type": "varchar(20)",
+        "nullable": false,
+        "key": "",
+        "comment": "手机号码",
+        "default": ""
+      },
+      {
+        "name": "is_default",
+        "type": "tinyint(1)",
+        "nullable": false,
+        "key": "",
+        "comment": "是否默认地址",
+        "default": "0"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 15
+  },
+  {
+    "name": "shop_coupon",
+    "comment": "优惠券",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键",
+        "default": null
+      },
+      {
+        "name": "title",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠券名称",
+        "default": null
+      },
+      {
+        "name": "num",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "发放数量",
+        "default": "0"
+      },
+      {
+        "name": "receive_num",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "已领取数量",
+        "default": "0"
+      },
+      {
+        "name": "discount",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠金额",
+        "default": "0"
+      },
+      {
+        "name": "min",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "使用门槛金额",
+        "default": "0"
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "状体 0下架 1上架",
+        "default": "0"
+      },
+      {
+        "name": "type",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "类型 1注册赠送 2普通使用",
+        "default": "1"
+      },
+      {
+        "name": "expire_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "过期时间",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": "CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "create_by",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "创建人",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "update_by",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "更新人",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "逻辑删除 0存在 1删除",
+        "default": "0"
+      }
+    ],
+    "row_count": 4
+  },
+  {
+    "name": "shop_member_coupon",
+    "comment": "优惠券用户使用表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "v",
+        "default": null
+      },
+      {
+        "name": "user_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "用户ID",
+        "default": null
+      },
+      {
+        "name": "title",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠券",
+        "default": null
+      },
+      {
+        "name": "coupon_id",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠券ID",
+        "default": null
+      },
+      {
+        "name": "discount",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "优惠金额",
+        "default": "0"
+      },
+      {
+        "name": "min",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "使用门槛金额",
+        "default": "0"
+      },
+      {
+        "name": "expire_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "过期时间",
+        "default": null
+      },
+      {
+        "name": "use_status",
+        "type": "tinyint",
+        "nullable": true,
+        "key": "",
+        "comment": "使用状态 0未使用 1已使用 2已过期",
+        "default": "0"
+      },
+      {
+        "name": "used_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "使用时间",
+        "default": null
+      },
+      {
+        "name": "order_id",
+        "type": "bigint",
+        "nullable": true,
+        "key": "",
+        "comment": "订单ID",
+        "default": null
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": "CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint",
+        "nullable": true,
+        "key": "",
+        "comment": "逻辑删除 0存在 1删除",
+        "default": "0"
+      }
+    ],
+    "row_count": 8
+  },
+  {
+    "name": "shop_seckill_activity",
+    "comment": "秒杀活动表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键 ID",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": false,
+        "key": "",
+        "comment": "活动名称",
+        "default": null
+      },
+      {
+        "name": "brief",
+        "type": "varchar(255)",
+        "nullable": true,
+        "key": "",
+        "comment": "活动简介",
+        "default": null
+      },
+      {
+        "name": "start_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "开始时间",
+        "default": null
+      },
+      {
+        "name": "end_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "结束时间",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "状态：0 草稿，1 已发布，2 已下架",
+        "default": "0"
+      },
+      {
+        "name": "sort_order",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "排序值",
+        "default": "100"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": false,
+        "key": "",
+        "comment": "删除标志：0 存在，1 删除",
+        "default": "0"
+      }
+    ],
+    "row_count": 3
+  },
+  {
+    "name": "shop_seckill_sku",
+    "comment": "秒杀活动 SKU 表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "主键 ID",
+        "default": null
+      },
+      {
+        "name": "activity_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "秒杀活动 ID",
+        "default": null
+      },
+      {
+        "name": "goods_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "",
+        "comment": "商品 ID",
+        "default": null
+      },
+      {
+        "name": "product_id",
+        "type": "bigint",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "商品 SKU ID",
+        "default": null
+      },
+      {
+        "name": "seckill_price",
+        "type": "decimal(10,2)",
+        "nullable": false,
+        "key": "",
+        "comment": "秒杀价",
+        "default": null
+      },
+      {
+        "name": "available_stock",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "活动可售库存",
+        "default": "0"
+      },
+      {
+        "name": "locked_stock",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "活动冻结库存",
+        "default": "0"
+      },
+      {
+        "name": "sold_stock",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "活动已售库存",
+        "default": "0"
+      },
+      {
+        "name": "limit_count",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "单用户限购数量",
+        "default": "1"
+      },
+      {
+        "name": "status",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "状态：0 草稿，1 已发布，2 已下架",
+        "default": "0"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": false,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": false,
+        "key": "",
+        "comment": "删除标志：0 存在，1 删除",
+        "default": "0"
+      }
+    ],
+    "row_count": 3
+  },
+  {
+    "name": "shop_comment",
+    "comment": "评论表",
+    "columns": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "key": "PRI",
+        "comment": "",
+        "default": null
+      },
+      {
+        "name": "value_id",
+        "type": "int",
+        "nullable": false,
+        "key": "MUL",
+        "comment": "如果type=0，则是商品评论；如果是type=1，则是专题评论。",
+        "default": "0"
+      },
+      {
+        "name": "type",
+        "type": "tinyint",
+        "nullable": false,
+        "key": "",
+        "comment": "评论类型，如果type=0，则是商品评论；如果是type=1，则是专题评论；",
+        "default": "0"
+      },
+      {
+        "name": "avatar",
+        "type": "varchar(255)",
+        "nullable": false,
+        "key": "",
+        "comment": "头像",
+        "default": null
+      },
+      {
+        "name": "content",
+        "type": "varchar(1023)",
+        "nullable": true,
+        "key": "",
+        "comment": "评论内容",
+        "default": ""
+      },
+      {
+        "name": "admin_content",
+        "type": "varchar(511)",
+        "nullable": true,
+        "key": "",
+        "comment": "管理员回复内容",
+        "default": ""
+      },
+      {
+        "name": "user_id",
+        "type": "int",
+        "nullable": false,
+        "key": "",
+        "comment": "用户表的用户ID",
+        "default": "0"
+      },
+      {
+        "name": "has_picture",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "是否含有图片（0无图，1有图）",
+        "default": "0"
+      },
+      {
+        "name": "pic_urls",
+        "type": "varchar(1023)",
+        "nullable": true,
+        "key": "",
+        "comment": "图片地址列表，采用JSON数组格式",
+        "default": null
+      },
+      {
+        "name": "star",
+        "type": "smallint",
+        "nullable": true,
+        "key": "",
+        "comment": "评分， 1-5",
+        "default": "1"
+      },
+      {
+        "name": "create_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "创建时间",
+        "default": null
+      },
+      {
+        "name": "update_time",
+        "type": "datetime",
+        "nullable": true,
+        "key": "",
+        "comment": "更新时间",
+        "default": null
+      },
+      {
+        "name": "del_flag",
+        "type": "tinyint(1)",
+        "nullable": true,
+        "key": "",
+        "comment": "删除标志（0代表存在 1代表删除）",
+        "default": "0"
+      }
+    ],
+    "row_count": 50
+  }
+]

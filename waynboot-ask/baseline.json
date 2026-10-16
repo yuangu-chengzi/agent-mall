@@ -1,0 +1,408 @@
+{
+  "results": [
+    {
+      "question": "上个月销售额是多少",
+      "need": [
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_member",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_order_goods"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_order": 1
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_member",
+        "shop_member_coupon",
+        "shop_order_activity_relation",
+        "shop_order_goods"
+      ],
+      "passed": true
+    },
+    {
+      "question": "平均发货时间是多少",
+      "need": [
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_address",
+        "shop_order",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_payment_flow"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_order": 3
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_address",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_payment_flow"
+      ],
+      "passed": true
+    },
+    {
+      "question": "每个月有多少订单",
+      "need": [
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_address",
+        "shop_member",
+        "shop_order",
+        "shop_order_goods",
+        "shop_order_status_log"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_order": 1
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_address",
+        "shop_member",
+        "shop_order_goods",
+        "shop_order_status_log"
+      ],
+      "passed": true
+    },
+    {
+      "question": "一共有多少会员",
+      "need": [
+        "shop_member"
+      ],
+      "recalled": [
+        "shop_coupon",
+        "shop_member",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_payment_refund_flow"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_member": 1
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_coupon",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_payment_refund_flow"
+      ],
+      "passed": true
+    },
+    {
+      "question": "各支付方式的订单占比",
+      "need": [
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_address",
+        "shop_order",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_payment_flow"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_order": 3
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_address",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_payment_flow"
+      ],
+      "passed": true
+    },
+    {
+      "question": "优惠券核销率是多少",
+      "need": [
+        "shop_member_coupon"
+      ],
+      "recalled": [
+        "shop_comment",
+        "shop_coupon",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_payment_refund_flow",
+        "shop_seckill_sku"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_member_coupon": 1
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_comment",
+        "shop_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_payment_refund_flow",
+        "shop_seckill_sku"
+      ],
+      "passed": true
+    },
+    {
+      "question": "哪个省的订单金额最高",
+      "need": [
+        "shop_address",
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_address",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_order_goods",
+        "shop_order_status_log"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_address": 1,
+        "shop_order": 3
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_order_activity_relation",
+        "shop_order_goods",
+        "shop_order_status_log"
+      ],
+      "passed": true
+    },
+    {
+      "question": "差评最多的商品是哪个",
+      "need": [
+        "shop_comment",
+        "shop_goods"
+      ],
+      "recalled": [
+        "shop_category",
+        "shop_comment",
+        "shop_goods",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_goods",
+        "shop_payment_refund_flow"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_comment": 1,
+        "shop_goods": 6
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_category",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_goods",
+        "shop_payment_refund_flow"
+      ],
+      "passed": true
+    },
+    {
+      "question": "VIP用户的复购率",
+      "need": [
+        "shop_member",
+        "shop_order"
+      ],
+      "recalled": [
+        "shop_coupon",
+        "shop_member",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_payment_flow"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_member": 1,
+        "shop_order": 10
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_coupon",
+        "shop_member_coupon",
+        "shop_order_activity_relation",
+        "shop_payment_flow"
+      ],
+      "passed": true
+    },
+    {
+      "question": "库存最紧张的商品有哪些",
+      "need": [
+        "shop_goods",
+        "shop_goods_product"
+      ],
+      "recalled": [
+        "shop_category",
+        "shop_goods",
+        "shop_goods_product",
+        "shop_order",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_seckill_sku"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_goods": 3,
+        "shop_goods_product": 2
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_category",
+        "shop_order",
+        "shop_order_goods",
+        "shop_order_status_log",
+        "shop_seckill_sku"
+      ],
+      "passed": true
+    },
+    {
+      "question": "退款率最高的品类",
+      "need": [
+        "shop_category",
+        "shop_goods",
+        "shop_order",
+        "shop_order_goods"
+      ],
+      "recalled": [
+        "shop_category",
+        "shop_comment",
+        "shop_member",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_goods",
+        "shop_payment_refund_flow"
+      ],
+      "missing": [
+        "shop_goods"
+      ],
+      "ranks": {
+        "shop_category": 2,
+        "shop_goods": 11,
+        "shop_order": 7,
+        "shop_order_goods": 3
+      },
+      "missing_fields": [
+        "shop_goods.category_id"
+      ],
+      "extra": [
+        "shop_comment",
+        "shop_member",
+        "shop_member_coupon",
+        "shop_payment_refund_flow"
+      ],
+      "passed": false
+    },
+    {
+      "question": "退款金额最多的商品属于哪个品类",
+      "need": [
+        "shop_category",
+        "shop_goods",
+        "shop_order",
+        "shop_order_goods"
+      ],
+      "recalled": [
+        "shop_category",
+        "shop_goods_product",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_goods",
+        "shop_payment_refund_flow"
+      ],
+      "missing": [
+        "shop_goods"
+      ],
+      "ranks": {
+        "shop_category": 2,
+        "shop_goods": 7,
+        "shop_order": 6,
+        "shop_order_goods": 3
+      },
+      "missing_fields": [
+        "shop_goods.category_id"
+      ],
+      "extra": [
+        "shop_goods_product",
+        "shop_member_coupon",
+        "shop_payment_refund_flow"
+      ],
+      "passed": false
+    },
+    {
+      "question": "秒杀活动带来了多少销售额",
+      "need": [
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_order_goods"
+      ],
+      "recalled": [
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_activity_relation",
+        "shop_order_goods",
+        "shop_seckill_activity",
+        "shop_seckill_sku"
+      ],
+      "missing": [],
+      "ranks": {
+        "shop_order": 4,
+        "shop_order_activity_relation": 1,
+        "shop_order_goods": 6
+      },
+      "missing_fields": [],
+      "extra": [
+        "shop_member_coupon",
+        "shop_seckill_activity",
+        "shop_seckill_sku"
+      ],
+      "passed": true
+    },
+    {
+      "question": "每个品类的销量和退款率分别是多少",
+      "need": [
+        "shop_category",
+        "shop_goods",
+        "shop_order",
+        "shop_order_goods"
+      ],
+      "recalled": [
+        "shop_category",
+        "shop_member_coupon",
+        "shop_order",
+        "shop_order_goods",
+        "shop_payment_refund_flow"
+      ],
+      "missing": [
+        "shop_goods"
+      ],
+      "ranks": {
+        "shop_category": 1,
+        "shop_goods": 8,
+        "shop_order": 5,
+        "shop_order_goods": 4
+      },
+      "missing_fields": [
+        "shop_goods.category_id"
+      ],
+      "extra": [
+        "shop_member_coupon",
+        "shop_payment_refund_flow"
+      ],
+      "passed": false
+    }
+  ]
+}

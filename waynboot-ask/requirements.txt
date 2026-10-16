@@ -1,0 +1,31 @@
+# waynboot-ask（电商问数）运行时依赖
+# 与 waynboot-agent 分家的原因见 docs/DECISIONS.md D1：
+#   问数要引 Qdrant / ES 客户端，客服 Agent 的运行时不需要这些，混在一个 venv 里
+#   会让那个已经跑通 178 项测试的服务承担无关的升级风险。
+
+# --- Web ---
+fastapi>=0.115,<1.0
+uvicorn>=0.32,<1.0
+pydantic-settings>=2.6,<3.0
+
+# --- 数据源 ---
+# PyMySQL：纯 Python 驱动，不需要编译；问数只做只读查询，够用且好装
+PyMySQL>=1.1,<2.0
+# ES 客户端必须与服务器**大版本**一致（本机服务器 7.17.29）。8.x 客户端打 7.x 服务器
+# 会握手失败，这是从 shopkeeper-agent（要求 elasticsearch>=8,<9）迁过来唯一要降级的地方。
+# 注意 7.17 线的 Python 客户端最高只发到 7.17.13，**不跟服务器的补丁号**，
+# 写 ==7.17.29 会直接装不上（踩过）。
+elasticsearch>=7.17,<8
+# Qdrant：只做 HTTP 客户端，服务端是单独的 Windows 单文件进程
+qdrant-client>=1.12,<2.0
+redis>=5.0,<6.0
+
+# --- LLM / 编排 ---
+httpx>=0.27,<1.0
+langgraph>=0.2,<2.0
+langchain-core>=0.3,<1.0
+langchain-openai>=0.2,<1.0
+
+# --- 测试 ---
+pytest>=8.0,<9.0
+pytest-asyncio>=0.24,<1.0
