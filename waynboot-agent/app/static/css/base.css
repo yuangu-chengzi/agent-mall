@@ -198,6 +198,10 @@ input, textarea, select { font: inherit; color: inherit; }
 .cell .cell-label { flex: 1; }
 .cell .cell-value { color: var(--muted); font-size: 13px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cell .chev { width: 16px; height: 16px; stroke: var(--line-strong); fill: none; stroke-width: 2; flex: none; }
+/* 「电商问数」入口上的小标。**只是个提示，不是权限标记**——
+   真正挡住未授权访问的是问数服务自己的访问令牌闸门（见 pages/profile.js 的注释）。 */
+.cell .only-me { font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+                 border-radius: 999px; padding: 0 7px; margin-left: 6px; vertical-align: 1px; }
 
 .section-title {
   padding: 18px 14px 8px;

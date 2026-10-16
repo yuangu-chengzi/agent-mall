@@ -603,6 +603,32 @@ check("go() 切回 /home 生效", rendered === "/home");
 check("整个渲染过程没有未捕获异常", true);
 
 /* ------------------------------------------------------------------ *
+ * 个人中心：「电商问数」入口的白名单
+ * ------------------------------------------------------------------ */
+
+console.log("\n===== 个人中心：问数入口白名单 =====");
+{
+  // 同一个页面渲染两次，只换登录手机号——**两侧都要断言**。
+  // 只测"白名单能看到"的话，把判断写成"永远显示"也能过；只测"看不到"，
+  // 写成"永远不显示"也能过。一显一隐才是真的在测那个条件。
+  const profileTextAs = async (mobile) => {
+    localStorage.setItem("mall.mobile", mobile);
+    await renderPage("js/pages/profile.js");
+    return text();
+  };
+
+  const asInternal = await profileTextAs("13800000001");
+  check("白名单手机号能看到「电商问数」入口", asInternal.includes("电商问数"));
+  check("入口旁边有「仅内部」提示", asInternal.includes("仅内部"));
+
+  const asNormal = await profileTextAs("13900009999");
+  check("非白名单手机号看不到该入口", !asNormal.includes("电商问数"), asNormal.slice(0, 60));
+
+  // 反面对照：别的入口不该受白名单影响（不然就是"顺手把整块菜单删了"）
+  check("白名单不影响的入口照常显示", asNormal.includes("AI 客服对话") && asNormal.includes("我的优惠券"));
+}
+
+/* ------------------------------------------------------------------ *
  * 问数页（waynboot-ask）
  * ------------------------------------------------------------------ */
 
