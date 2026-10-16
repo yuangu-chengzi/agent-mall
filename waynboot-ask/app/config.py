@@ -74,6 +74,19 @@ class Settings(BaseSettings):
     port: int = 8400  # ASK_PORT：与 mall(81/82/85)、客服 Agent(8300) 错开
     log_level: str = "INFO"  # ASK_LOG_LEVEL
 
+    # 访问令牌（可选闸门）：非空时 `/api/ask` 与 `/api/metrics` 要求带 `X-Ask-Token`。
+    #
+    # **为什么这个闸门值得有**：这个服务能查**全库**（11 个指标 + 16 张表任意组合），
+    # 而且每问一次都要花 LLM 的钱。裸奔到公网等于把两样东西一起送出去。
+    #
+    # **为什么默认是关的**：本地开发/演示要能直接打开页面就用，强制配 token 是纯粹的摩擦。
+    # 而且这只是"不裸奔向公网"的最低成本做法——**生产应把服务放在网关/内网之后**，
+    # 真正的鉴权在那一层做。
+    #
+    # 探针 `/api/health` 刻意不设闸门：编排系统（k8s/负载均衡）要用它判断实例是否活着，
+    # 那时候还没有业务凭证。它也不返回任何业务数据。
+    access_token: str = ""  # ASK_ACCESS_TOKEN
+
     # --- MySQL（复用 mall 的 wayn_shop，只读）---
     mysql_host: str = "127.0.0.1"  # ASK_MYSQL_HOST
     mysql_port: int = 3306  # ASK_MYSQL_PORT
