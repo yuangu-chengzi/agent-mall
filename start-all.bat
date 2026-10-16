@@ -31,6 +31,8 @@ set "ERLANG_HOME=D:\rabbitmq\erlang"
 set "RABBITMQ_HOME=D:\rabbitmq\server42\rabbitmq_server-4.2.9"
 set "RABBITMQ_BASE=D:\rabbitmq\data"
 set "UPLOAD_DIR=D:/waynshop/webp"
+set "QDRANT_HOME=D:\qdrant"
+set "ASK_DIR=%ROOT%waynboot-ask"
 set "AGENT_DIR=%ROOT%waynboot-agent"
 set "WAYN_LOGS=%ROOT%logs"
 set "PATH=%ERLANG_HOME%\bin;%PATH%"
@@ -42,6 +44,8 @@ if /i "%~1"=="rabbitmq" goto run_rabbitmq
 if /i "%~1"=="mall" goto run_mall
 if /i "%~1"=="consumer" goto run_consumer
 if /i "%~1"=="agent" goto run_agent
+if /i "%~1"=="qdrant" goto run_qdrant
+if /i "%~1"=="ask" goto run_ask
 goto main
 
 :run_redis
@@ -69,6 +73,18 @@ goto :eof
 :run_agent
 cd /d "%AGENT_DIR%"
 "%AGENT_DIR%\.venv\Scripts\python.exe" -m uvicorn app.main:app --port 8300 > "%WAYN_LOGS%\6-agent.log" 2>&1
+goto :eof
+
+:run_qdrant
+cd /d "%QDRANT_HOME%"
+REM Qdrant 会在【工作目录】下建 storage\，所以必须先 cd 再启动，
+REM 否则数据会落在当前目录里，下次从别处启动就“看不见”了。
+"%QDRANT_HOME%\bin\qdrant.exe" > "%WAYN_LOGS%\7-qdrant.log" 2>&1
+goto :eof
+
+:run_ask
+cd /d "%ASK_DIR%"
+"%ASK_DIR%\.venv\Scripts\python.exe" -m uvicorn app.main:app --port 8400 > "%WAYN_LOGS%\8-ask.log" 2>&1
 goto :eof
 
 REM ============================================================================
@@ -130,12 +146,27 @@ if not exist "%AGENT_DIR%\.venv\Scripts\python.exe" (
   echo   [OK] AI 客服 Agent    8300 商城页面也由它托管
 )
 
+if not exist "%QDRANT_HOME%\bin\qdrant.exe" (
+  echo   [x] 找不到 Qdrant：%QDRANT_HOME%\bin\qdrant.exe
+) else (
+  start "mall-7-Qdrant-6333" cmd /k "%~f0" qdrant
+  echo   [OK] Qdrant             6333
+)
+
+if not exist "%ASK_DIR%\.venv\Scripts\python.exe" (
+  echo   [x] 找不到问数服务虚拟环境：%ASK_DIR%\.venv
+) else (
+  start "mall-8-Ask-8400" cmd /k "%~f0" ask
+  echo   [OK] 电商问数           8400
+)
+
 echo.
 echo ============================================================
 echo  全部启动完毕。等 Java 应用起来（约 30 秒）后访问：
 echo    商城前端  http://localhost:8300
 echo    AI 客服   http://localhost:8300/chat
 echo    探针      http://localhost:8300/readyz
+echo     问数服务   http://localhost:8400   （自测页，能看召回和 SQL）
 echo.
 echo  登录：手机号 13800000001 验证码 1234（开发环境固定）
 echo  提示：下单后 1 分钟内要付款，否则系统自动取消
