@@ -176,7 +176,22 @@ class ReadOnlyDB:
             # （AST 里 CTE 引用同样会被解析成 exp.Table，所以这一步仍然不能省，
             #  只是现在拿名字的方式从正则改成了 cte.alias。）
             cte_names = {c.alias.lower() for c in statement.find_all(exp.CTE) if c.alias}
-            used = {t.name.lower() for t in statement.find_all(exp.Table) if t.name}
+            tables = [t for t in statement.find_all(exp.Table) if t.name]
+
+            # ⚠️ **必须连库名一起校验**。只比表名的话，`SELECT * FROM other_db.shop_order`
+            # 会因为「shop_order 在白名单里」而放行——而这个 MySQL 账号有全库权限，
+            # 它真能读到别的库。这个洞是准备面试题时随手试出来的：
+            # `t.name` 是 "shop_order"，跨库的库名在 `t.db` 里，之前完全没看。
+            expected_db = (self._conn_args.get("database") or "").lower()
+            for table in tables:
+                schema = (table.db or "").lower()
+                if schema and schema != expected_db:
+                    raise SqlRejected(
+                        f"不允许跨库查询：{table.db}.{table.name}"
+                        f"（只允许访问 {expected_db}）"
+                    )
+
+            used = {t.name.lower() for t in tables}
             unknown = used - self._allowed_tables - cte_names
             if unknown:
                 # **报错信息里带完整白名单**是有意的：这句话会原样回给模型让它改，

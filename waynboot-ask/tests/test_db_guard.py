@@ -188,3 +188,34 @@ def test_ordinary_comments_are_still_allowed():
     db = make_db()
     assert db.validate("SELECT id FROM shop_order -- 只查 id")
     assert db.validate("/* 统计订单量 */ SELECT COUNT(*) FROM shop_order")
+
+
+# --------------------------------------------------------------- 跨库查询
+
+
+def test_cross_database_query_is_rejected():
+    """**只比表名是不够的**——必须连库名一起校验。
+
+    这条是准备面试题时随手试出来的真洞：`SELECT * FROM other_db.shop_order` 里的
+    `shop_order` 在白名单里，于是整条 SQL 被放行。而这个 MySQL 账号有全库权限，
+    它**真能读到别的库**。
+
+    根因是当时只看了 `table.name`，跨库的库名在 `table.db` 里，完全没看。
+    """
+    db = make_db()  # 它的 database 是 "d"
+    with pytest.raises(SqlRejected, match="跨库"):
+        db.validate("SELECT * FROM other_db.shop_order")
+    with pytest.raises(SqlRejected, match="跨库"):
+        db.validate("SELECT * FROM mysql.shop_order")
+
+
+def test_same_database_prefix_is_allowed():
+    """显式写了自己的库名不该被误伤——模型有时会写成 `wayn_shop.shop_order`。"""
+    assert make_db().validate("SELECT id FROM d.shop_order")
+    # 大小写也不该有影响
+    assert make_db().validate("SELECT id FROM D.shop_order")
+
+
+def test_unqualified_table_is_allowed():
+    """不写库名是最常见的写法，当然要放行。"""
+    assert make_db().validate("SELECT id FROM shop_order")
