@@ -6,7 +6,7 @@ spring:
     master:
       jdbc-url: jdbc:mysql://127.0.0.1:3306/wayn_shop?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
       username: root
-      password: '@@123456Java'
+      password: ${MYSQL_PASSWORD:your_password}
       pool-name: hikariCP
       minimum-idle: 5
       maximum-pool-size: 20
@@ -27,7 +27,7 @@ spring:
     redis:
       host: 127.0.0.1
       port: 16789
-      password: Aa@@1688
+      password: ${REDIS_PASSWORD:your_password}
       database: 0
       timeout: 300
       lettuce:
@@ -37,7 +37,7 @@ spring:
     host: 106.14.18.76
     port: 5672
     username: guest
-    password: guest
+    password: ${RABBITMQ_PASSWORD:guest}
     # 消息确认配置项
     # 确认消息已发送到交换机(Exchange)
     publisher-confirm-type: correlated
@@ -54,7 +54,7 @@ es:
     host: 106.14.18.76
     port: 9200
     username: elastic
-    password: 123456
+    password: ${ES_PASSWORD:}
     scheme: http
     shards: 3
     replicas: 2

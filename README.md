@@ -1,6 +1,28 @@
-# waynboot-mall
+# waynboot-mall · 二次开发与 Agent 扩展
 
-`waynboot-mall` 是一个基于 Spring Boot 3、Java 17 的 Maven 多模块商城后端项目，覆盖移动端商城、后台管理、消息消费、定时任务、Redis 和 Elasticsearch 等能力。项目当前重点围绕商品、订单、库存、支付、MQ、本地消息补偿和对账治理进行拆分，目标是让交易链路在高并发场景下更易维护、更可扩展。
+> 基于上游 [waynboot-mall](https://github.com/wayn111/waynboot-mall) 的二次开发：修复商城交易、支付、库存、权限链路缺陷，扩展智能客服 Agent 与电商问数 Agent。
+
+## 我的工作
+
+### 1. 修复商城缺陷
+
+- 移动端订单/支付越权（A15/A16/A17/A19）：统一 `validateOrderOwner`，返回 5012。
+- 微信回调空 sign 绕过验签（A14）：显式要求签名非空 + 交易成功。
+- 商品并发编辑乐观锁（A12）、ES 同步误判失败（A20）。
+- RedisLock 秒/毫秒单位错配导致 TTL 放大 1000 倍。
+
+### 2. 二次开发
+
+- 商城 H5 前端（原生无构建）+ BFF 代理。
+- 本地消息表/对账/治理接口、库存快照刷新、支付日终对账。
+- 个人中心「电商问数」入口。
+
+### 3. 扩展 Agent 模块
+
+- `waynboot-agent/`：LangGraph 客服 Agent。11 个工具、Redis checkpoint、写操作 `interrupt` 人工确认 + 幂等键、SSE、145 项单测 + 11 项端到端。
+- `waynboot-ask/`：电商问数 Agent。Qdrant 向量召回 + ES 全文、NL2SQL、sqlglot AST 守卫、SSE、93 项单测。
+
+> 商城底座来自上游 `waynboot-mall`；本仓库的增量是上述缺陷修复、二次开发和两个 Agent 模块。以下技术栈、模块结构和核心链路说明保留自上游 README，用于说明底座。
 
 ## 技术栈
 
